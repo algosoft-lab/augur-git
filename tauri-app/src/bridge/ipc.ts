@@ -681,13 +681,6 @@ export async function emitOpenPaths(paths: string[]): Promise<void> {
   await (await the()).emit(OPEN_PATHS_EVENT, { paths });
 }
 
-export { isDesktop, isWeb, onTransportResumed } from './transport';
-
-/** Report the primary client's focus for the auto-refresh monitor. */
-export function setMainWindowFocused(focused: boolean): Promise<void> {
-  return invoke<void>('set_main_window_focused', { focused });
-}
-
 export function getCliStatus(): Promise<import('./types').CliStatus> {
   return invoke('get_cli_status');
 }

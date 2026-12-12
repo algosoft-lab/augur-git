@@ -12,7 +12,6 @@ import type {
 import { EmptyState, IconButton, Select, TextInput } from '../../components/controls';
 import { Icon } from '../../components/Icon';
 import { t, ta } from '../../i18n/strings';
-import { hasNativeWindow } from '../../platform';
 import { isDraftComplete, storageChoices, type CredentialDraft } from '../settings/credentialsForm';
 
 export function VaultTab({
@@ -179,16 +178,14 @@ export function VaultTab({
             <Icon name="plus" size={14} />
             {t(translate, 'repo-creds-vault-add')}
           </button>
-          {hasNativeWindow ? (
-            <button
-              type="button"
-              className="tool-button"
-              data-testid="repo-creds-open-global"
-              onClick={() => void ipc.openSettingsWindow('credentials')}
-            >
-              {t(translate, 'repo-creds-vault-open-global')}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="tool-button"
+            data-testid="repo-creds-open-global"
+            onClick={() => void ipc.openSettingsWindow('credentials')}
+          >
+            {t(translate, 'repo-creds-vault-open-global')}
+          </button>
         </div>
       )}
 

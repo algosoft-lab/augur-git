@@ -9,8 +9,8 @@
  * native menu is rebuilt by the backend when the language changes.
  */
 
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef, useState } from 'react';
-import { openExternal } from '../../platform';
 
 import { CliSettings } from './CliSettings';
 import { CredentialsSettings } from './CredentialsSettings';
@@ -242,7 +242,7 @@ function LfsSettingsSection() {
             <button
               type="button"
               className="tool-button"
-              onClick={() => void openExternal('https://git-lfs.com').catch(() => undefined)}
+              onClick={() => void openUrl('https://git-lfs.com').catch(() => undefined)}
             >
               {t(translate, 'lfs-install-guide')}
             </button>

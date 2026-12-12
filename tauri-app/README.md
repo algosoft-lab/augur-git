@@ -19,10 +19,9 @@ its own bundle and command identities.
 tauri-app/
   index.html                 # one document served to every surface
   vite.config.ts
-  src/                       # the shared interface (webview and browser)
-    bridge/                  # the only module that talks to a backend
-    bridge/transport.ts      # the Tauri and HTTP/WS transports, picked at runtime
-    platform/                # clipboard, dialogs, and window seams per runtime
+  src/                       # the interface the webview loads
+    bridge/                  # the only module that talks to the backend
+    bridge/transport.ts      # the Tauri invoke and event transport
     components/              # menus, dialogs, splitters, virtual list
     features/                # one folder per area of the interface
     i18n/                    # catalog lookup
@@ -31,9 +30,8 @@ tauri-app/
     tauri.conf.json
     capabilities/default.json
     crates/augur-core/       # pure Rust Git domain logic, no UI
-    crates/augur-service/    # application service layer shared by both frontends,
-                             # including the credential vault and askpass bridge
-    crates/augur-server/     # the axum web server frontend
+    crates/augur-service/    # application service layer behind the shell, including
+                             # the credential vault and askpass bridge
     src/                     # the Tauri shell: command wrappers, windows, menu
       commands/              # thin Tauri wrappers over the service layer
       sink.rs                # the desktop event sink (Tauri windows)
@@ -47,50 +45,11 @@ tauri-app/
 construction, output parsers, commit-graph layout, diff parsing, and read-only
 state probes.
 
-`augur-service` is the application layer both frontends share. It owns the
+`augur-service` is the application layer behind the shell. It owns the
 application state, open-repository sessions, the durable documents, the
 credential vault with its askpass bridge, the clone pipeline, and the typed
-command bodies. It links no UI
-framework: a frontend injects an `EventSink` for event delivery and
-`DocumentStore` implementations for persistence.
-
-`augur-server` serves the same service layer to browsers: one axum process
-hosts the built frontend, a `/api/invoke/:command` endpoint that speaks the
-same command names and parameter spellings as the Tauri invoke protocol, a
-websocket that fans the service events out to every tab, and an authenticated
-`/api/browse` endpoint that backs the web folder picker.
-
-## Web server (LAN access)
-
-The web frontend serves the same interface to any browser on the network, so a
-repository on a headless host, an SSH box, or a WSL distribution can be driven
-without a desktop build there:
-
-```bash
-cd src-tauri
-cargo run -p augur-server -- --host 0.0.0.0 --port 8321
-```
-
-Build the frontend first (`bun run build`, which produces `dist/`), or point
-`--assets DIR` at another build. The server:
-
-- requires an access token by default. One is generated, printed to the
-  terminal, and kept in the configuration directory; open
-  `http://host:port/?token=...` once and the browser remembers it for the
-  session. `--token T` sets one explicitly and `--no-token` disables the check
-  for a fully trusted network.
-- keeps one set of open repositories shared by every connected tab, exactly as
-  the desktop process does across its windows.
-- shows HTTPS credential prompts in the browser through the same
-  credential-request event the desktop webview receives.
-- confines the web folder picker to the server's home directory, or to
-  `--repo-root DIR` when given. `--repo-root /` browses everything.
-- has no updater, CLI installation, or window management: those desktop-only
-  surfaces are hidden in the browser, and About, Settings, and Compare open as
-  page navigations instead of separate windows.
-
-Run the server where the repositories live; there is no WSL or SSH remoting
-layer to configure.
+command bodies. It links no UI framework: the shell injects an `EventSink` for
+event delivery and `DocumentStore` implementations for persistence.
 
 ## Main window modes
 

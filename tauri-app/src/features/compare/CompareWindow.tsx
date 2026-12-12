@@ -7,10 +7,9 @@
  * the export writes the full patch with a native save dialog.
  */
 
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import { save } from '@tauri-apps/plugin-dialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { copyText } from '../../platform';
-import { pickSavePath } from '../../platform';
-
 
 import { Icon } from '../../components/Icon';
 import { EmptyState, Spinner } from '../../components/controls';
@@ -462,10 +461,10 @@ export function CompareWindow({ repoId }: { repoId: number | null }) {
             if (repoId === null || !left || !right) {
               return;
             }
-            const destination = await pickSavePath(
-              t(translate, 'branch-compare-export'),
-              suggestedPatchFilename(left, right)
-            );
+            const destination = await save({
+              title: t(translate, 'branch-compare-export'),
+              defaultPath: suggestedPatchFilename(left, right)
+            });
             if (typeof destination !== 'string') {
               return;
             }
@@ -612,7 +611,7 @@ export function CompareWindow({ repoId }: { repoId: number | null }) {
               onClick={() => {
                 const document = selected ? documents[selected.new_path] : undefined;
                 if (document) {
-                  void copyText(document.copy_text).then(() => {
+                  void writeText(document.copy_text).then(() => {
                     setExportState(t(translate, 'branch-compare-copy-success'));
                   });
                 }
@@ -652,7 +651,7 @@ export function CompareWindow({ repoId }: { repoId: number | null }) {
             onCopy={
               sections.length
                 ? () => {
-                    void copyText(
+                    void writeText(
                       sections
                         .map(
                           (entry) => `diff -- ${entry.path}
