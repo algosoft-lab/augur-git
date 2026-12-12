@@ -38,6 +38,7 @@ export function TitleBar({
   const recent = useStore((state) => state.config.recent_repos);
   const charDiff = useStore((state) => state.config.view.diff_char_diff);
   const openTab = useStore((state) => state.openTab);
+  const openAbout = useStore((state) => state.openAbout);
   const tabs = useStore((state) => state.tabs);
   const activeTabKey = useStore((state) => state.activeTabKey);
   const selectTab = useStore((state) => state.selectTab);
@@ -231,9 +232,7 @@ export function TitleBar({
       id: 'about',
       label: t(translate, 'menu-about'),
       icon: <Icon name="file" />,
-      onSelect: () => {
-        void ipc.openAboutWindow();
-      }
+      onSelect: openAbout
     }
   ];
 
@@ -280,9 +279,7 @@ export function TitleBar({
           title={t(translate, 'menu-about')}
           aria-label={t(translate, 'menu-about')}
           data-testid="title-about"
-          onClick={() => {
-            void ipc.openAboutWindow();
-          }}
+          onClick={openAbout}
         >
           <span>{build.name}</span>
           <Icon name="git-branch" size={14} />

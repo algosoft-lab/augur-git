@@ -543,10 +543,6 @@ export async function flushState(): Promise<void> {
   return invoke<void>('flush_state');
 }
 
-export async function openAboutWindow(): Promise<void> {
-  return invoke<void>('open_about_window');
-}
-
 export async function openSettingsWindow(section?: SettingsSection): Promise<void> {
   return invoke<void>('open_settings_window', { section: section ?? null });
 }

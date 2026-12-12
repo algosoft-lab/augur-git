@@ -22,6 +22,7 @@ import { UpdateNoticeCard } from './UpdateNoticeCard';
 import { DropOverlay } from './DropOverlay';
 import { CommandPalette } from '../palette/CommandPalette';
 import { CredentialPrompt } from '../dialogs/CredentialPrompt';
+import { AboutDialog } from '../about/AboutDialog';
 
 export function MainWindow() {
   const translate = useStore((state) => state.t);
@@ -201,6 +202,7 @@ export function MainWindow() {
       <CredentialPrompt />
       <CommandPalette />
       <UpdateNoticeCard />
+      <AboutDialog />
       {notice ? (
         <div className={`notice notice--${notice.level}`} data-testid="notice">
           <span>{notice.message}</span>

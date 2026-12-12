@@ -60,7 +60,7 @@ contextual full-page Diff view. Commit drafts, history searches, list positions,
 and each mode's window bounds are kept separately per repository or mode as
 appropriate. The last selected mode and both sets of window bounds are saved
 in the workspace document. Switching modes never changes the standalone
-Compare, Settings, or About windows.
+Compare or Settings windows, or the About dialog.
 
 ## Remotes
 
@@ -317,20 +317,21 @@ this application's data directory:
 | Windows | `%APPDATA%\com.augur.git.tauri\` |
 | Linux | `~/.config/com.augur.git.tauri/` |
 
-Logs are written to the platform log directory. The About window reports the
-resolved store paths.
+Logs are written to the platform log directory. Settings shows the resolved
+store paths, and the About dialog reports the version and short build commit.
 
 ## Nightly updates
 
 Packaged builds check the `tauri-nightly` channel five seconds after startup
 and once every 24 hours when **Check automatically once a day** is enabled in
-About. A check reads release metadata only; it never downloads or installs an
-update automatically. Dismissing the main-window notice remembers that release
-commit across restarts. About always provides a manual check and the current
-update status.
+**Settings → Updates**. A check reads release metadata only; it never downloads
+or installs an update automatically. Dismissing the main-window notice remembers
+that release commit across restarts. Settings always provides a manual check and
+the current update status; the About dialog links to it.
 
-Windows builds use the signed Tauri updater. The main-window notice opens About,
-where users choose when to download and install. macOS builds do not install themselves:
+Windows builds use the signed Tauri updater. The main-window notice opens
+Settings → Updates, where users choose when to download and install. macOS builds
+do not install themselves:
 Apple Silicon Homebrew cask installations show `brew upgrade --cask augur-git`
 next to a button that copies it, and other installations can open the nightly
 release page. Linux users use the AppImage, Debian package, or raw archive
@@ -353,7 +354,7 @@ brew upgrade --cask augur-git
 
 Every `publish-tauri` run uses one version of the form
 `0.1.1-nightly.<run-number>` across the Windows installer, macOS DMG, Linux
-packages, About window, and `--version` output. CI publishes immutable assets
+packages, About dialog, and `--version` output. CI publishes immutable assets
 and the signed `latest.json` updater feed under one versioned
 `tauri-nightly-<version>` release, then updates the checksum-pinned cask in
 `algosoft-lab/homebrew-augur-git`. The app checks the newest versioned release

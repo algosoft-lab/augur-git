@@ -52,7 +52,7 @@ export function UpdateNoticeCard() {
           type="button"
           className="primary-button"
           onClick={() => {
-            if (isWindowsInstaller) void ipc.openAboutWindow();
+            if (isWindowsInstaller) void ipc.openSettingsWindow('updates');
             else void openUrl(releaseUrl).catch(() => undefined);
           }}
         >

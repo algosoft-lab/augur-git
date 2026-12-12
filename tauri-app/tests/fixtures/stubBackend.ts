@@ -610,13 +610,8 @@ function install(
 
   const build = {
     name: 'Augur Git',
-    binary: 'augur-git-tauri',
-    identifier: 'com.augur.git.tauri',
     version: '0.1.0',
-    authors: 'Augur',
-    commit: 'abc1234',
-    version_line: '0.1.0 (abc1234)',
-    platform: 'macOS aarch64'
+    commit: 'abc1234'
   };
 
   let eventId = 0;
@@ -1925,7 +1920,6 @@ function install(
       });
     },
     flush_state: () => null,
-    open_about_window: () => null,
     open_settings_window: () => null,
     open_compare_window: () => 'compare-1',
     close_compare_window: () => null,

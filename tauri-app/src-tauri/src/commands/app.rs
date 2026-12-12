@@ -388,46 +388,14 @@ pub fn flush_state(state: State<'_, AppState>) {
     augur_service::commands::app::flush_state(&state);
 }
 
-/// The About window, opened once and focused on repeat requests.
-///
-/// Async so the window is created off the webview UI thread: on Windows a
-/// synchronous command runs reentrantly inside `WebMessageReceived`, and the
-/// nested message pump wry uses while creating the WebView2 controller leaves
-/// the controller's widget tree uninitialized — a blank, uncloseable window.
-#[tauri::command]
-pub async fn open_about_window(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
-    let label = "about";
-    if let Some(window) = app.get_webview_window(label) {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        return Ok(());
-    }
-    let title = resolved_title(&state.settings().config.language, "app-name");
-    let builder = WebviewWindowBuilder::new(
-        &app,
-        label,
-        WebviewUrl::App("index.html?window=about".into()),
-    )
-    .title(title)
-    .inner_size(460.0, 600.0)
-    .min_inner_size(420.0, 500.0)
-    .resizable(true);
-    #[cfg(target_os = "macos")]
-    let builder = builder
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true);
-    builder
-        .build()
-        .map_err(|error| CommandError::new("err-window", error.to_string()))?;
-    Ok(())
-}
-
 /// A destination section for opening or navigating the settings window.
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SettingsSection {
     General,
+    Updates,
     Git,
+    Credentials,
     Lfs,
     Appearance,
     Layout,
@@ -438,7 +406,9 @@ impl SettingsSection {
     fn query_value(self) -> &'static str {
         match self {
             Self::General => "general",
+            Self::Updates => "updates",
             Self::Git => "git",
+            Self::Credentials => "credentials",
             Self::Lfs => "lfs",
             Self::Appearance => "appearance",
             Self::Layout => "layout",
@@ -454,7 +424,10 @@ struct SettingsNavigation {
 
 /// The settings window, opened once and focused on repeat requests.
 ///
-/// Async for the same Windows reentrancy reason as `open_about_window`.
+/// Async so the window is created off the webview UI thread: on Windows a
+/// synchronous command runs reentrantly inside `WebMessageReceived`, and the
+/// nested message pump wry uses while creating the WebView2 controller leaves
+/// the controller's widget tree uninitialized — a blank, uncloseable window.
 #[tauri::command]
 pub async fn open_settings_window(
     app: AppHandle,
@@ -501,7 +474,7 @@ pub async fn open_settings_window(
 
 /// The standalone comparison window for one repository.
 ///
-/// Async for the same Windows reentrancy reason as `open_about_window`.
+/// Async for the same Windows reentrancy reason as `open_settings_window`.
 #[tauri::command]
 pub async fn open_compare_window(
     app: AppHandle,
@@ -667,8 +640,8 @@ mod tests {
             ),
             "比较版本"
         );
-        // The About window is titled as the product, which is what the main
-        // window's own title in tauri.conf.json says.
+        // The product title is the one the main window itself declares in
+        // tauri.conf.json.
         assert_eq!(
             resolved_title(&LanguagePreference::English, "app-name"),
             "Augur Git"
@@ -685,11 +658,7 @@ mod tests {
     #[test]
     fn window_building_commands_are_async() {
         let source = include_str!("app.rs");
-        for name in [
-            "open_about_window",
-            "open_settings_window",
-            "open_compare_window",
-        ] {
+        for name in ["open_settings_window", "open_compare_window"] {
             let declaration = format!("pub async fn {name}");
             assert!(
                 source.contains(&declaration),

@@ -84,11 +84,11 @@ window-minimize = 最小化
 window-maximize = 最大化
 window-restore = 还原
 window-close = 关闭窗口
-about-title = 关于
 about-tagline = 桌面 Git 客户端
-about-author = 作者
-about-version = 版本
-about-commit = 提交
+about-close = 关闭
+about-copy-commit = 复制提交哈希
+about-commit-copied = 已复制提交哈希
+update-status-title = 当前状态
 
 # ===== 扩展 =====
 extensions-title = 扩展
@@ -450,6 +450,8 @@ settings-description = 应用偏好设置
 settings-search-placeholder = 搜索设置…
 settings-search-no-results = 未找到匹配的设置。
 settings-general = 常规
+settings-updates = 更新
+settings-updates-description = Augur Git 每天检查一次新的每夜构建版本。检查只读取发布元数据，不会自动下载或安装。
 settings-git = Git
 settings-lfs = Git LFS
 settings-appearance = 外观
@@ -766,10 +768,7 @@ err-agent-prompt = 无法生成 Agent Prompt: { $detail }
 
 # --- Augur Git Tauri: keys the desktop application adds ---
 app-name = Augur Git
-app-identifier = 标识符
-app-data-dir = 数据位置
 compare-window-title = 比较版本
-about-platform = 平台
 settings-store-location = 存储位置
 tab-close = 关闭标签页
 tab-close-hint = 关闭此仓库标签页

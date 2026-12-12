@@ -128,7 +128,7 @@ export interface WorkspaceState {
 
 export type WindowMode = 'desktop' | 'sidecar';
 export type SettingsSection =
-  'general' | 'git' | 'credentials' | 'lfs' | 'appearance' | 'layout' | 'shortcuts';
+  'general' | 'updates' | 'git' | 'credentials' | 'lfs' | 'appearance' | 'layout' | 'shortcuts';
 
 export interface LfsEnvironment {
   installed: boolean;
@@ -866,13 +866,8 @@ export type UpdateEvent =
 
 export interface BuildInfo {
   name: string;
-  binary: string;
-  identifier: string;
   version: string;
-  authors: string;
   commit: string;
-  version_line: string;
-  platform: string;
 }
 
 export interface RepoSummary {

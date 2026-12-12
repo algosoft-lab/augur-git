@@ -36,8 +36,9 @@ test.describe('browser context menu policy', () => {
     expect(await observeNextContextMenu(page, '[data-testid="compare-window"]')).toBe(true);
   });
 
-  test('blocks the browser menu in the About window', async ({ page }) => {
-    await boot(page, { window: 'about' });
+  test('blocks the browser menu in the About dialog', async ({ page }) => {
+    await boot(page, { windows: true });
+    await page.getByTestId('title-about').click();
     expect(await observeNextContextMenu(page, '[data-testid="about"]')).toBe(true);
   });
 

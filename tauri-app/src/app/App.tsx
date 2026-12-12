@@ -9,7 +9,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import * as ipc from '../bridge/ipc';
-import { AboutWindow } from '../features/about/AboutWindow';
 import { CompareWindow } from '../features/compare/CompareWindow';
 import { MainWindow } from '../features/shell/MainWindow';
 import { SettingsWindow } from '../features/settings/SettingsWindow';
@@ -38,13 +37,11 @@ function readTarget(): WindowTarget {
       settingsSection: null
     };
   }
-  if (requested === 'about') {
-    return { role: 'about', compareRepoId: null, settingsSection: null };
-  }
   if (requested === 'settings') {
     const section = params.get('section');
     const settingsSection: SettingsSection | null =
       section === 'general' ||
+      section === 'updates' ||
       section === 'git' ||
       section === 'lfs' ||
       section === 'appearance' ||
@@ -205,7 +202,7 @@ export function App() {
         }
         return;
       }
-      if (state.paletteOpen || state.overlay.kind !== 'none') {
+      if (state.paletteOpen || state.overlay.kind !== 'none' || state.aboutOpen) {
         return;
       }
       const targetElement = event.target;
@@ -299,9 +296,7 @@ export function App() {
   }
 
   let surface: ReactNode;
-  if (target.role === 'about') {
-    surface = <AboutWindow />;
-  } else if (target.role === 'settings') {
+  if (target.role === 'settings') {
     surface = <SettingsWindow initialSection={settingsSection ?? 'general'} />;
   } else if (target.role === 'compare') {
     surface = <CompareWindow repoId={target.compareRepoId} />;
@@ -499,7 +494,10 @@ async function handleMenuAction(id: string): Promise<void> {
       break;
     }
     case 'menu.about':
-      await ipc.openAboutWindow();
+      // The native menu is app-wide, so a request made while another window is
+      // focused still shows the dialog in the main window.
+      await ipc.focusMainWindow();
+      state.openAbout();
       break;
     case 'menu.quit':
       // The webview writes the final snapshot before the process ends, so a

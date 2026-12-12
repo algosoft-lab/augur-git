@@ -1,12 +1,13 @@
 /**
  * The settings window.
  *
- * A native standalone window, like About: the backend opens it once and focuses
- * it on repeat requests. Five sections cover everything the non-AI build
- * exposes: language, the global Git configuration, themes and fonts, the
- * default diff and history behavior, and shortcut overrides. Every change is
- * written through the backend immediately so it survives a crash, and the
- * native menu is rebuilt by the backend when the language changes.
+ * A native standalone window: the backend opens it once and focuses it on
+ * repeat requests. The sections cover everything the non-AI build exposes:
+ * language, nightly updates, credential storage, the global Git configuration,
+ * Git LFS, themes and fonts, the default diff and history behavior, and
+ * shortcut overrides. Every change is written through the backend immediately
+ * so it survives a crash, and the native menu is rebuilt by the backend when
+ * the language changes.
  */
 
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -15,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CliSettings } from './CliSettings';
 import { CredentialsSettings } from './CredentialsSettings';
 import { GitConfigSettings } from './GitConfigSettings';
+import { UpdatesSettings } from './UpdatesSettings';
 
 import { Icon } from '../../components/Icon';
 import { Checkbox, Select, Slider, TextInput } from '../../components/controls';
@@ -42,6 +44,7 @@ type Section = SettingsSection;
 
 const SECTIONS: { id: Section; key: string }[] = [
   { id: 'general', key: 'settings-general' },
+  { id: 'updates', key: 'settings-updates' },
   { id: 'git', key: 'settings-git' },
   { id: 'credentials', key: 'settings-credentials' },
   { id: 'lfs', key: 'settings-lfs' },
@@ -191,6 +194,7 @@ export function SettingsWindow({ initialSection = 'general' }: { initialSection?
             onSelect={selectSearchResult}
           />
           {section === 'general' ? <GeneralSection /> : null}
+          {section === 'updates' ? <UpdatesSettings /> : null}
           {section === 'git' ? <GitConfigSettings /> : null}
           {section === 'credentials' ? <CredentialsSettings /> : null}
           {section === 'lfs' ? <LfsSettingsSection /> : null}
