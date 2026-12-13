@@ -576,8 +576,16 @@ export function Menu({
     };
     // The list is fixed-positioned once portaled out of the trigger, so any
     // scroll or resize would leave it anchored to a stale spot; closing is
-    // simpler and matches the context menu.
-    const reposition = () => close();
+    // simpler and matches the context menu. Scrolling the list itself is the
+    // exception: a menu taller than the viewport scrolls its own items, and
+    // closing there would dismiss the menu while the reader is still in it.
+    const reposition = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && menuRef.current?.contains(target)) {
+        return;
+      }
+      close();
+    };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('scroll', reposition, true);
@@ -875,7 +883,13 @@ export function ContextMenu({ entries, children, testId, onOpenChange }: Context
         close();
       }
     };
-    const onScroll = () => close();
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && menuRef.current?.contains(target)) {
+        return;
+      }
+      close();
+    };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('scroll', onScroll, true);

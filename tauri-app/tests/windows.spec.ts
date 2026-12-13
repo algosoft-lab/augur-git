@@ -1326,6 +1326,27 @@ test.describe('the in-window menu', () => {
     await expect(page.getByTestId('branch-dialog')).toBeVisible();
   });
 
+  test('keeps the submenu open while its own list scrolls', async ({ page }) => {
+    const repo = fixtureRepo();
+    repo.status.files = repo.status.files.filter((file) => file.index !== 'U');
+    // Short enough that the Branch submenu cannot fit and has to scroll.
+    await page.setViewportSize({ width: 1280, height: 320 });
+    await boot(page, { open: [repo], windows: true });
+
+    await page.getByTestId('menu-file-trigger').click();
+    await page.getByTestId('menu-file-edit').click();
+    await page.getByTestId('menu-file-branch').click();
+    const submenu = page.getByTestId('menu-file-branch-submenu');
+    const scrollable = await submenu.evaluate((element) => {
+      element.scrollTo(0, element.scrollHeight);
+      return element.scrollHeight > element.clientHeight;
+    });
+    expect(scrollable).toBe(true);
+
+    await expect(submenu).toBeVisible();
+    await expect(page.getByTestId('menu-file-branch')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('opens About from the Help menu on the welcome page', async ({ page }) => {
     await boot(page, { windows: true });
 
