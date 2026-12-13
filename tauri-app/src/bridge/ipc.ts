@@ -543,10 +543,6 @@ export async function flushState(): Promise<void> {
   return invoke<void>('flush_state');
 }
 
-export async function openAboutWindow(): Promise<void> {
-  return invoke<void>('open_about_window');
-}
-
 export async function openSettingsWindow(section?: SettingsSection): Promise<void> {
   return invoke<void>('open_settings_window', { section: section ?? null });
 }
@@ -679,13 +675,6 @@ export function onDragState(
 /** Tell the backend to open paths in the window that owns the tab list. */
 export async function emitOpenPaths(paths: string[]): Promise<void> {
   await (await the()).emit(OPEN_PATHS_EVENT, { paths });
-}
-
-export { isDesktop, isWeb, onTransportResumed } from './transport';
-
-/** Report the primary client's focus for the auto-refresh monitor. */
-export function setMainWindowFocused(focused: boolean): Promise<void> {
-  return invoke<void>('set_main_window_focused', { focused });
 }
 
 export function getCliStatus(): Promise<import('./types').CliStatus> {

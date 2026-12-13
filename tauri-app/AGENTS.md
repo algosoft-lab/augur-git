@@ -15,29 +15,21 @@ the Tauri README accurate when its architecture or development commands change.
 
 ## Frontend architecture
 
-The interface is runtime-agnostic and serves both the desktop webview and
-browsers:
+The interface runs in the Tauri webview.
 
 - `src/bridge/transport.ts` defines the single backend seam: named commands
-  with JSON arguments plus named events with JSON payloads. Two
-  implementations exist — the Tauri runtime and the `augur-server` HTTP API
-  with its event websocket — selected at runtime by probing
-  `window.__TAURI_INTERNALS__`.
-- `src/bridge/ipc.ts` is still the only module the rest of the interface
-  imports for backend access; it never calls a transport directly.
-- `src/platform/` wraps every capability a browser cannot reach directly
-  (clipboard, opening URLs, folder pickers, window chrome, updater and CLI
-  availability). Feature code imports these helpers, never a Tauri plugin.
-- Desktop-only surfaces (window controls, title-bar drag, updater, CLI
-  installation) must gate on the flags from `src/platform/` so the browser
-  build renders cleanly.
+  with JSON arguments plus named events with JSON payloads, implemented over
+  the Tauri runtime.
+- `src/bridge/ipc.ts` is the only module the rest of the interface imports for
+  backend access; it never calls a transport directly.
+- Feature code imports the Tauri plugin it needs
+  (`@tauri-apps/plugin-clipboard-manager`, `@tauri-apps/plugin-dialog`,
+  `@tauri-apps/plugin-opener`) directly; no abstraction layer sits between the
+  interface and the plugin.
 - Secrets never travel through a settings document. The credential vault keeps
   metadata in the `credentials` key and the secret behind
   `credentials::secret::SecretStore`, so a command that returns a snapshot can
   never leak a password. See `docs/credentials.md`.
 - Backend command bodies belong in `crates/augur-service`: plain functions
-  over `AppState`. A `#[tauri::command]` in `src-tauri/src/` is a thin
-  wrapper, and the server dispatcher in
-  `crates/augur-server/src/dispatch.rs` maps the same command names onto the
-  same functions. When you add a command, add both wrappers or the two
-  frontends drift apart.
+  over `AppState`. A `#[tauri::command]` in `src-tauri/src/` is a thin wrapper
+  and nothing else; keep the logic and its tests in the service crate.

@@ -2,14 +2,13 @@
  * Application state.
  *
  * One store serves every window. The main window owns the tab list; a compare
- * or About window ignores the tab state and renders its own surface. Keeping a
- * single store means a settings change made in one window is visible in the
+ * or settings window ignores the tab state and renders its own surface. Keeping
+ * a single store means a settings change made in one window is visible in the
  * others without a second source of truth.
  */
 
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { create } from 'zustand';
-import { copyText } from '../platform';
-import { isWeb } from '../bridge/transport';
 
 import * as ipc from '../bridge/ipc';
 import type {
@@ -53,7 +52,7 @@ import {
   type RepoState
 } from './repoState';
 
-export type WindowRole = 'main' | 'compare' | 'about' | 'settings';
+export type WindowRole = 'main' | 'compare' | 'settings';
 
 export type SidecarPage = 'changes' | 'history' | 'branches' | 'diff';
 export type SidecarListPage = Exclude<SidecarPage, 'diff'>;
@@ -219,7 +218,7 @@ interface AppStore {
   notice: Notice | null;
   updateStatus: UpdateStatus | null;
   updateNotice: UpdateNotice | null;
-  /** The About window is a single instance, focused instead of duplicated. */
+  /** The About dialog is an in-window modal, not a separate window. */
   aboutOpen: boolean;
 
   // ===== actions =====
@@ -275,6 +274,8 @@ interface AppStore {
    */
   addStartTab: () => void;
   notify: (notice: Notice | null) => void;
+  openAbout: () => void;
+  closeAbout: () => void;
   setUpdateStatus: (status: UpdateStatus) => void;
   setUpdateNotice: (notice: UpdateNotice | null) => void;
 
@@ -1128,10 +1129,6 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
     },
 
     async setWindowMode(mode) {
-      if (isWeb) {
-        // The browser owns the window geometry; the modes are desktop-only.
-        return;
-      }
       const workspace = await ipc.setWindowMode(mode);
       set({ workspace });
     },
@@ -1165,7 +1162,7 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
           });
         }
         if (event.success) {
-          void copyText(event.message);
+          void writeText(event.message);
         }
         return;
       }
@@ -1598,13 +1595,21 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
       const state = get();
       if (state.paletteOpen) {
         set({ paletteOpen: false });
-      } else if (state.overlay.kind === 'none') {
+      } else if (state.overlay.kind === 'none' && !state.aboutOpen) {
         set({ paletteOpen: true });
       }
     },
 
     notify(notice) {
       set({ notice });
+    },
+
+    openAbout() {
+      set({ aboutOpen: true, paletteOpen: false });
+    },
+
+    closeAbout() {
+      set({ aboutOpen: false });
     },
 
     setUpdateStatus(updateStatus) {

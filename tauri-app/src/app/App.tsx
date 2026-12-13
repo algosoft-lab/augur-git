@@ -9,10 +9,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import * as ipc from '../bridge/ipc';
-import { isWeb, onTransportResumed } from '../bridge/transport';
-import { reportFocus } from '../platform';
-import { DirectoryPicker } from '../features/dialogs/DirectoryPicker';
-import { AboutWindow } from '../features/about/AboutWindow';
 import { CompareWindow } from '../features/compare/CompareWindow';
 import { MainWindow } from '../features/shell/MainWindow';
 import { SettingsWindow } from '../features/settings/SettingsWindow';
@@ -41,13 +37,11 @@ function readTarget(): WindowTarget {
       settingsSection: null
     };
   }
-  if (requested === 'about') {
-    return { role: 'about', compareRepoId: null, settingsSection: null };
-  }
   if (requested === 'settings') {
     const section = params.get('section');
     const settingsSection: SettingsSection | null =
       section === 'general' ||
+      section === 'updates' ||
       section === 'git' ||
       section === 'lfs' ||
       section === 'appearance' ||
@@ -74,33 +68,6 @@ export function App() {
   // start-up is a readable message rather than an unstyled white page.
   useEffect(() => {
     applyTheme(document.documentElement, DEFAULT_THEME, DEFAULT_TYPOGRAPHY);
-  }, []);
-
-  // The web runtime reports the browser's focus so the auto-refresh monitor
-  // treats the visible tab like the desktop's focused main window, and a tab
-  // that lost events to a dropped socket resynchronizes with one reload.
-  useEffect(() => {
-    if (!isWeb) {
-      return;
-    }
-    const onFocus = () => reportFocus(true);
-    const onBlur = () => reportFocus(false);
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('blur', onBlur);
-    reportFocus(true);
-    let lastReload = 0;
-    const disposeResume = onTransportResumed(() => {
-      const now = Date.now();
-      if (now - lastReload > 10_000) {
-        lastReload = now;
-        window.location.reload();
-      }
-    });
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('blur', onBlur);
-      disposeResume();
-    };
   }, []);
 
   useEffect(() => {
@@ -235,7 +202,7 @@ export function App() {
         }
         return;
       }
-      if (state.paletteOpen || state.overlay.kind !== 'none') {
+      if (state.paletteOpen || state.overlay.kind !== 'none' || state.aboutOpen) {
         return;
       }
       const targetElement = event.target;
@@ -329,9 +296,7 @@ export function App() {
   }
 
   let surface: ReactNode;
-  if (target.role === 'about') {
-    surface = <AboutWindow />;
-  } else if (target.role === 'settings') {
+  if (target.role === 'settings') {
     surface = <SettingsWindow initialSection={settingsSection ?? 'general'} />;
   } else if (target.role === 'compare') {
     surface = <CompareWindow repoId={target.compareRepoId} />;
@@ -339,12 +304,7 @@ export function App() {
     surface = <MainWindow />;
   }
 
-  return (
-    <WindowErrorBoundary>
-      {surface}
-      <DirectoryPicker />
-    </WindowErrorBoundary>
-  );
+  return <WindowErrorBoundary>{surface}</WindowErrorBoundary>;
 }
 
 /**
@@ -534,7 +494,10 @@ async function handleMenuAction(id: string): Promise<void> {
       break;
     }
     case 'menu.about':
-      await ipc.openAboutWindow();
+      // The native menu is app-wide, so a request made while another window is
+      // focused still shows the dialog in the main window.
+      await ipc.focusMainWindow();
+      state.openAbout();
       break;
     case 'menu.quit':
       // The webview writes the final snapshot before the process ends, so a

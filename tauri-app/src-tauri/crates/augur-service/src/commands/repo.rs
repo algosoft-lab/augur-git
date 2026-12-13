@@ -37,17 +37,16 @@ pub struct Bootstrap {
     pub has_pending_paths: bool,
 }
 
-/// Build metadata for the About window and the `--version` output.
+/// Build metadata for the About dialog and the `--version` output.
+///
+/// The interface shows only the product name, version, and commit; the
+/// identifier and platform are compile-time facts the About dialog does not
+/// need to repeat.
 #[derive(Clone, Debug, Serialize)]
 pub struct BuildInfo {
     pub name: String,
-    pub binary: String,
-    pub identifier: String,
     pub version: String,
-    pub authors: String,
     pub commit: String,
-    pub version_line: String,
-    pub platform: String,
 }
 
 impl BuildInfo {
@@ -55,13 +54,8 @@ impl BuildInfo {
         use augur_core::build_info as info;
         Self {
             name: info::APP_NAME.to_string(),
-            binary: info::APP_BINARY.to_string(),
-            identifier: info::APP_IDENTIFIER.to_string(),
             version: info::APP_VERSION.to_string(),
-            authors: info::app_authors_display(),
             commit: info::GIT_COMMIT_SHORT.to_string(),
-            version_line: info::version_line(),
-            platform: std::env::consts::OS.to_string(),
         }
     }
 }

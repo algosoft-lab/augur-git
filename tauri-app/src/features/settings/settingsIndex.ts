@@ -34,6 +34,16 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     targetTestId: 'settings-field-store-location'
   },
   {
+    section: 'updates',
+    labelKey: 'auto-check-updates',
+    targetTestId: 'settings-field-auto-check-updates'
+  },
+  {
+    section: 'updates',
+    labelKey: 'update-status-title',
+    targetTestId: 'settings-field-update-status'
+  },
+  {
     section: 'git',
     labelKey: 'git-user-name-title',
     hintKey: 'git-user-name-hint',
@@ -153,6 +163,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
 
 const SECTION_LABEL_KEYS: Record<SettingsSection, string> = {
   general: 'settings-general',
+  updates: 'settings-updates',
   git: 'settings-git',
   credentials: 'settings-credentials',
   lfs: 'settings-lfs',

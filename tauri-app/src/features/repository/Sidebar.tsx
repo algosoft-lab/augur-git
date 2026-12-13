@@ -8,7 +8,7 @@
  */
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { copyText } from '../../platform';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
 import { Icon } from '../../components/Icon';
 import type { ContextMenuEntry } from '../../components/controls';
@@ -139,7 +139,7 @@ export function Sidebar({
   };
 
   const copy = (value: string) => {
-    void copyText(value).then(() => {
+    void writeText(value).then(() => {
       setMessage(repo.id, ta(translate, 'context-copied', { name: value }), true);
     });
   };

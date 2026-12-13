@@ -629,10 +629,16 @@ test.describe('comparison window', () => {
 });
 
 test.describe('nightly updates', () => {
-  test('About exposes automatic checks and manual checks without downloading', async ({ page }) => {
-    const stub = await boot(page, { window: 'about', windows: true });
+  test('Settings exposes automatic checks and manual checks without downloading', async ({
+    page
+  }) => {
+    const stub = await boot(page, {
+      window: 'settings',
+      settingsSection: 'updates',
+      windows: true
+    });
 
-    await expect(page.getByTestId('about')).toBeVisible();
+    await expect(page.getByTestId('settings-field-auto-check-updates')).toBeVisible();
     await expect(page.getByTestId('auto-check-updates')).toBeChecked();
     await page.getByTestId('check-for-updates').click();
     await expect(page.getByTestId('update-status')).toHaveText('You are up to date.');
@@ -649,7 +655,9 @@ test.describe('nightly updates', () => {
     expect(commands).not.toContain('download_update');
   });
 
-  test('main-window update notice opens About and persists dismissal', async ({ page }) => {
+  test('main-window update notice opens the Updates settings page and persists dismissal', async ({
+    page
+  }) => {
     const stub = await boot(page, { windows: true });
     const commitSha = 'a'.repeat(40);
     await stub.emit('augur://update-event', {
@@ -674,7 +682,11 @@ test.describe('nightly updates', () => {
     await expect(notice).toBeVisible();
     await notice.getByRole('button', { name: 'Review update' }).click();
     await expect
-      .poll(async () => (await stub.commands()).some((entry) => entry.cmd === 'open_about_window'))
+      .poll(async () =>
+        (await stub.commands()).some(
+          (entry) => entry.cmd === 'open_settings_window' && entry.args.section === 'updates'
+        )
+      )
       .toBe(true);
 
     await notice.locator('.update-notice__close').click();
@@ -683,8 +695,14 @@ test.describe('nightly updates', () => {
     expect(dismiss?.args).toEqual({ commitSha });
   });
 
-  test('About copies the Homebrew upgrade command for a cask installation', async ({ page }) => {
-    const stub = await boot(page, { window: 'about', macos: true });
+  test('the Updates page copies the Homebrew upgrade command for a cask installation', async ({
+    page
+  }) => {
+    const stub = await boot(page, {
+      window: 'settings',
+      settingsSection: 'updates',
+      macos: true
+    });
     await stub.emit('augur://update-event', {
       type: 'status',
       status: {
@@ -1123,35 +1141,73 @@ test.describe('settings window', () => {
   });
 });
 
-test.describe('the About window', () => {
-  test('reports the identity of this application', async ({ page }) => {
-    await boot(page, { window: 'about' });
+test.describe('the About dialog', () => {
+  test('opens in the main window with only the version and short commit', async ({ page }) => {
+    await boot(page, { windows: true });
 
-    await expect(page.getByTestId('about')).toBeVisible();
+    await page.getByTestId('title-about').click();
+
+    const dialog = page.getByTestId('about');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('role', 'dialog');
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(page.getByTestId('about-title')).toHaveText('Augur Git');
     await expect(page.getByTestId('about-version')).toHaveText('0.1.0');
-    await expect(page.getByTestId('about-commit')).toHaveText('abc1234');
-    // The identifier is what keeps the two products from sharing a data
-    // directory, so it is on the page.
-    await expect(page.getByTestId('about-identifier')).toHaveText('com.augur.git.tauri');
-    await expect(page.getByTestId('about')).toContainText('com.augur.git.tauri/settings.json');
+    await expect(page.getByTestId('about-commit')).toContainText('abc1234');
+    // The dialog is for reading a version number: bundle identifiers, platform
+    // names, and data locations belong in settings, not here.
+    await expect(dialog).not.toContainText('com.augur.git.tauri');
+    await expect(dialog).not.toContainText('Data location');
+    await expect(dialog).not.toContainText('Platform');
   });
 
-  test('keeps its title clear of the macOS traffic lights', async ({ page }) => {
-    // The backend opens this window with an overlay title bar, so the traffic
-    // lights are drawn on top of the webview and the title has to start after
-    // them rather than underneath.
-    await boot(page, { window: 'about', macos: true });
+  test('closes with Escape, the close button, and the backdrop', async ({ page }) => {
+    await boot(page, { windows: true });
+    const dialog = page.getByTestId('about');
 
-    const title = page.getByTestId('about-title');
-    const bounds = await title.boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(bounds!.x).toBeGreaterThanOrEqual(78);
-    // Dragging stays on the empty part of the bar, so the title text keeps
-    // its normal text selection behavior.
-    await expect(page.locator('.window-titlebar__drag')).toHaveAttribute(
-      'data-tauri-drag-region',
-      'true'
-    );
+    await page.getByTestId('title-about').click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByTestId('title-about').click();
+    await page.getByTestId('about-close').click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByTestId('title-about').click();
+    await page.getByTestId('about-overlay').click({ position: { x: 4, y: 4 } });
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('copies the short commit to the clipboard', async ({ page }) => {
+    const stub = await boot(page, { windows: true });
+
+    await page.getByTestId('title-about').click();
+    await page.getByTestId('about-commit').click();
+
+    await expect.poll(() => stub.clipboard()).toBe('abc1234');
+  });
+
+  test('the update link checks for updates and opens the Updates settings section', async ({
+    page
+  }) => {
+    const stub = await boot(page, { windows: true });
+
+    await page.getByTestId('title-about').click();
+    await page.getByTestId('about-open-updates').click();
+
+    await expect(page.getByTestId('about')).toHaveCount(0);
+    await expect
+      .poll(async () => (await stub.commands()).some((entry) => entry.cmd === 'check_for_updates'))
+      .toBe(true);
+    await expect
+      .poll(async () => {
+        const call = (await stub.commands())
+          .filter((entry) => entry.cmd === 'open_settings_window')
+          .at(-1);
+        return call?.args.section;
+      })
+      .toBe('updates');
   });
 });
 
@@ -1275,13 +1331,13 @@ test.describe('the in-window menu', () => {
   });
 
   test('opens About from the Help menu on the welcome page', async ({ page }) => {
-    const stub = await boot(page, { windows: true });
+    await boot(page, { windows: true });
 
     await page.getByTestId('menu-file-trigger').click();
     await page.getByTestId('menu-file-help').click();
     await page.getByTestId('menu-file-about').click();
 
-    expect(await stub.commandNames()).toContain('open_about_window');
+    await expect(page.getByTestId('about')).toBeVisible();
   });
 
   test('opens settings from the title-bar gear on the welcome page', async ({ page }) => {
@@ -1291,12 +1347,12 @@ test.describe('the in-window menu', () => {
   });
 
   test('opens About from the title-bar app name', async ({ page }) => {
-    const stub = await boot(page, { windows: true });
+    await boot(page, { windows: true });
     const brand = page.getByTestId('title-about');
     await expect(brand).toBeVisible();
     await expect(brand).toHaveAttribute('aria-label', 'About Augur Git');
     await brand.click();
-    expect(await stub.commandNames()).toContain('open_about_window');
+    await expect(page.getByTestId('about')).toBeVisible();
   });
 
   test('places the title card before tabs and settings before window controls', async ({
@@ -1364,7 +1420,7 @@ test.describe('the native menu bridge', () => {
     await page.evaluate(() => {
       (window as any).__STUB__.emit('augur://menu', { id: 'menu.about' });
     });
-    expect(await stub.commandNames()).toContain('open_about_window');
+    await expect(page.getByTestId('about')).toBeVisible();
 
     await page.evaluate(() => {
       (window as any).__STUB__.emit('augur://menu', { id: 'menu.settings' });

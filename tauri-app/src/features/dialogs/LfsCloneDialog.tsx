@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { pickDirectory } from '../../platform';
+import { open } from '@tauri-apps/plugin-dialog';
 
 import { Icon } from '../../components/Icon';
 import { Checkbox, DialogCard, TextInput } from '../../components/controls';
@@ -88,7 +88,10 @@ export function LfsCloneDialog() {
   }, [operationId]);
 
   const chooseDestination = async () => {
-    const selected = await pickDirectory(t(translate, 'clone-parent-title'));
+    const selected = await open({
+      directory: true,
+      title: t(translate, 'clone-parent-title')
+    });
     if (typeof selected === 'string') setDestination(joinCloneDestination(selected, name));
   };
 

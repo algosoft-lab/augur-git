@@ -19,10 +19,9 @@ its own bundle and command identities.
 tauri-app/
   index.html                 # one document served to every surface
   vite.config.ts
-  src/                       # the shared interface (webview and browser)
-    bridge/                  # the only module that talks to a backend
-    bridge/transport.ts      # the Tauri and HTTP/WS transports, picked at runtime
-    platform/                # clipboard, dialogs, and window seams per runtime
+  src/                       # the interface the webview loads
+    bridge/                  # the only module that talks to the backend
+    bridge/transport.ts      # the Tauri invoke and event transport
     components/              # menus, dialogs, splitters, virtual list
     features/                # one folder per area of the interface
     i18n/                    # catalog lookup
@@ -31,9 +30,8 @@ tauri-app/
     tauri.conf.json
     capabilities/default.json
     crates/augur-core/       # pure Rust Git domain logic, no UI
-    crates/augur-service/    # application service layer shared by both frontends,
-                             # including the credential vault and askpass bridge
-    crates/augur-server/     # the axum web server frontend
+    crates/augur-service/    # application service layer behind the shell, including
+                             # the credential vault and askpass bridge
     src/                     # the Tauri shell: command wrappers, windows, menu
       commands/              # thin Tauri wrappers over the service layer
       sink.rs                # the desktop event sink (Tauri windows)
@@ -47,50 +45,11 @@ tauri-app/
 construction, output parsers, commit-graph layout, diff parsing, and read-only
 state probes.
 
-`augur-service` is the application layer both frontends share. It owns the
+`augur-service` is the application layer behind the shell. It owns the
 application state, open-repository sessions, the durable documents, the
 credential vault with its askpass bridge, the clone pipeline, and the typed
-command bodies. It links no UI
-framework: a frontend injects an `EventSink` for event delivery and
-`DocumentStore` implementations for persistence.
-
-`augur-server` serves the same service layer to browsers: one axum process
-hosts the built frontend, a `/api/invoke/:command` endpoint that speaks the
-same command names and parameter spellings as the Tauri invoke protocol, a
-websocket that fans the service events out to every tab, and an authenticated
-`/api/browse` endpoint that backs the web folder picker.
-
-## Web server (LAN access)
-
-The web frontend serves the same interface to any browser on the network, so a
-repository on a headless host, an SSH box, or a WSL distribution can be driven
-without a desktop build there:
-
-```bash
-cd src-tauri
-cargo run -p augur-server -- --host 0.0.0.0 --port 8321
-```
-
-Build the frontend first (`bun run build`, which produces `dist/`), or point
-`--assets DIR` at another build. The server:
-
-- requires an access token by default. One is generated, printed to the
-  terminal, and kept in the configuration directory; open
-  `http://host:port/?token=...` once and the browser remembers it for the
-  session. `--token T` sets one explicitly and `--no-token` disables the check
-  for a fully trusted network.
-- keeps one set of open repositories shared by every connected tab, exactly as
-  the desktop process does across its windows.
-- shows HTTPS credential prompts in the browser through the same
-  credential-request event the desktop webview receives.
-- confines the web folder picker to the server's home directory, or to
-  `--repo-root DIR` when given. `--repo-root /` browses everything.
-- has no updater, CLI installation, or window management: those desktop-only
-  surfaces are hidden in the browser, and About, Settings, and Compare open as
-  page navigations instead of separate windows.
-
-Run the server where the repositories live; there is no WSL or SSH remoting
-layer to configure.
+command bodies. It links no UI framework: the shell injects an `EventSink` for
+event delivery and `DocumentStore` implementations for persistence.
 
 ## Main window modes
 
@@ -101,7 +60,7 @@ contextual full-page Diff view. Commit drafts, history searches, list positions,
 and each mode's window bounds are kept separately per repository or mode as
 appropriate. The last selected mode and both sets of window bounds are saved
 in the workspace document. Switching modes never changes the standalone
-Compare, Settings, or About windows.
+Compare or Settings windows, or the About dialog.
 
 ## Remotes
 
@@ -358,20 +317,21 @@ this application's data directory:
 | Windows | `%APPDATA%\com.augur.git.tauri\` |
 | Linux | `~/.config/com.augur.git.tauri/` |
 
-Logs are written to the platform log directory. The About window reports the
-resolved store paths.
+Logs are written to the platform log directory. Settings shows the resolved
+store paths, and the About dialog reports the version and short build commit.
 
 ## Nightly updates
 
 Packaged builds check the `tauri-nightly` channel five seconds after startup
 and once every 24 hours when **Check automatically once a day** is enabled in
-About. A check reads release metadata only; it never downloads or installs an
-update automatically. Dismissing the main-window notice remembers that release
-commit across restarts. About always provides a manual check and the current
-update status.
+**Settings → Updates**. A check reads release metadata only; it never downloads
+or installs an update automatically. Dismissing the main-window notice remembers
+that release commit across restarts. Settings always provides a manual check and
+the current update status; the About dialog links to it.
 
-Windows builds use the signed Tauri updater. The main-window notice opens About,
-where users choose when to download and install. macOS builds do not install themselves:
+Windows builds use the signed Tauri updater. The main-window notice opens
+Settings → Updates, where users choose when to download and install. macOS builds
+do not install themselves:
 Apple Silicon Homebrew cask installations show `brew upgrade --cask augur-git`
 next to a button that copies it, and other installations can open the nightly
 release page. Linux users use the AppImage, Debian package, or raw archive
@@ -394,7 +354,7 @@ brew upgrade --cask augur-git
 
 Every `publish-tauri` run uses one version of the form
 `0.1.1-nightly.<run-number>` across the Windows installer, macOS DMG, Linux
-packages, About window, and `--version` output. CI publishes immutable assets
+packages, About dialog, and `--version` output. CI publishes immutable assets
 and the signed `latest.json` updater feed under one versioned
 `tauri-nightly-<version>` release, then updates the checksum-pinned cask in
 `algosoft-lab/homebrew-augur-git`. The app checks the newest versioned release

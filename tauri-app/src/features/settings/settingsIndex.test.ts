@@ -12,6 +12,8 @@ describe('settings search index', () => {
       'settings-field-auto-refresh',
       'settings-cli',
       'settings-field-store-location',
+      'settings-field-auto-check-updates',
+      'settings-field-update-status',
       'settings-field-git-user-name',
       'settings-field-git-user-email',
       'settings-field-git-default-branch',

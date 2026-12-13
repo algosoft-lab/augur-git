@@ -3,12 +3,13 @@
  *
  * The updater cannot replace a cask, so this hint names the command the user
  * has to run instead. A command shown as plain text has to be transcribed by
- * hand, so it carries a copy button; both the About window and the main-window
- * update notice render this same hint so the command cannot drift between them.
+ * hand, so it carries a copy button; both the Settings → Updates page and the
+ * main-window update notice render this same hint so the command cannot drift
+ * between them.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { copyText } from '../../platform';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
 import { useStore } from '../../app/store';
 import { Icon } from '../../components/Icon';
@@ -33,7 +34,7 @@ export function HomebrewUpgradeHint() {
   );
 
   const copy = () => {
-    void copyText(HOMEBREW_UPGRADE_COMMAND).then(() => {
+    void writeText(HOMEBREW_UPGRADE_COMMAND).then(() => {
       setCopied(true);
       if (resetTimer.current) clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);

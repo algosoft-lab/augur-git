@@ -2,8 +2,6 @@ import { useState } from 'react';
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
-import { hasNativeWindow } from '../../platform';
-
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n/strings';
 import { useStore } from '../../app/store';
@@ -13,10 +11,6 @@ export const IS_MACOS = typeof navigator !== 'undefined' && /Mac/i.test(navigato
 export function WindowControls({ flushBeforeClose = false }: { flushBeforeClose?: boolean }) {
   const translate = useStore((state) => state.t);
   const [maximized, setMaximized] = useState(false);
-  if (!hasNativeWindow) {
-    // The browser supplies its own window chrome.
-    return null;
-  }
 
   if (IS_MACOS) {
     return null;

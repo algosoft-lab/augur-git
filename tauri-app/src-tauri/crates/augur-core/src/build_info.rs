@@ -4,7 +4,7 @@
 //! built without Git metadata, the value degrades to `unknown` instead of
 //! failing to compile.
 
-/// Product name shown in the interface, window titles, and About window.
+/// Product name shown in the interface, window titles, and About dialog.
 pub const APP_NAME: &str = "Augur Git";
 /// Executable name of the desktop application.
 pub const APP_BINARY: &str = "augur-git-tauri";
@@ -16,13 +16,6 @@ pub const APP_VERSION: &str = match option_env!("AUGUR_RELEASE_VERSION") {
     Some(value) => value,
     None => env!("CARGO_PKG_VERSION"),
 };
-pub const APP_AUTHORS: &str = env!("CARGO_PKG_AUTHORS");
-
-/// Comma-separated author list for the About window.
-pub fn app_authors_display() -> String {
-    APP_AUTHORS.split(':').collect::<Vec<_>>().join(", ")
-}
-
 /// Commit the binaries were built from, or `unknown`.
 pub const GIT_COMMIT: &str = match option_env!("AUGUR_GIT_COMMIT") {
     Some(value) => value,
@@ -35,7 +28,7 @@ pub const GIT_COMMIT_SHORT: &str = match option_env!("AUGUR_GIT_COMMIT_SHORT") {
     None => "unknown",
 };
 
-/// `Name 0.1.0 (abcdef1)` used by `--version` and the About window.
+/// `Name 0.1.0 (abcdef1)` used by `--version`.
 pub fn version_line() -> String {
     if GIT_COMMIT_SHORT == "unknown" {
         format!("{APP_NAME} {APP_VERSION}")
