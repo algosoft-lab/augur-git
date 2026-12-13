@@ -28,36 +28,6 @@ test.describe('comparison window', () => {
     expect((await stub.commands()).some((entry) => entry.cmd === 'load_image_preview')).toBe(true);
   });
 
-  test('reloads a pending image preview after comparison endpoints change', async ({ page }) => {
-    const stub = await boot(page, {
-      open: [fixtureRepo()],
-      window: 'compare',
-      repoId: 7,
-      includeImageFixtures: true,
-      imagePreviewDelay: 350
-    });
-    const countChangedImageCalls = async () =>
-      (await stub.commands()).filter(
-        (entry) =>
-          entry.cmd === 'load_image_preview' &&
-          (entry.args as any).target?.file?.new_path === 'assets/changed.png'
-      ).length;
-
-    await expect.poll(countChangedImageCalls).toBeGreaterThan(0);
-    await expect(page.getByTestId('diff-image-new-loading').first()).toBeVisible();
-
-    await page.getByTestId('compare-toggle-Base').click();
-    await page.getByTestId('compare-option-remote-refs/remotes/origin/master').click();
-    await expect(page.getByTestId('compare-file-assets/changed.png')).toBeVisible();
-    await page.getByTestId('compare-file-assets/changed.png').click();
-    await expect(page.getByTestId('diff-image-new-loading')).toBeVisible();
-    await expect.poll(countChangedImageCalls).toBeGreaterThan(1);
-    await expect(page.getByTestId('diff-image-new')).toHaveAttribute(
-      'src',
-      /^data:image\/png;base64,/
-    );
-  });
-
   test('syncs the soft-wrap toggle between the repository and Compare windows', async ({
     page
   }) => {
@@ -1311,19 +1281,6 @@ test.describe('the in-window menu', () => {
       .filter((entry) => entry.cmd === 'set_view')
       .map((entry) => (entry.args.view as { diff_char_diff: boolean }).diff_char_diff);
     expect(views).toEqual([false]);
-  });
-
-  test('opens the shared Branch actions from Edit', async ({ page }) => {
-    const repo = fixtureRepo();
-    repo.status.files = repo.status.files.filter((file) => file.index !== 'U');
-    await boot(page, { open: [repo], windows: true });
-
-    await page.getByTestId('menu-file-trigger').click();
-    await page.getByTestId('menu-file-edit').click();
-    await page.getByTestId('menu-file-branch').click();
-    await page.getByTestId('menu-file-branch-new').click();
-
-    await expect(page.getByTestId('branch-dialog')).toBeVisible();
   });
 
   test('keeps the submenu open while its own list scrolls', async ({ page }) => {

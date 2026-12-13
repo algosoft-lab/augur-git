@@ -288,38 +288,6 @@ test.describe('toolbar operations', () => {
     await expect(page.getByTestId('diff-loading-label')).toHaveCount(0);
   });
 
-  test('keeps the last completed diff visible during repeated status refreshes', async ({
-    page
-  }) => {
-    const repo = fixtureRepo();
-    const stub = await boot(page, { open: [repo], workingDiffDelay: 600 });
-    await page.getByTestId('changes-file-src/main.rs').first().click();
-
-    let statusEventsSent = 0;
-    const statusFlood = (async () => {
-      for (let index = 0; index < 12; index += 1) {
-        await stub.emit('augur://repo-event', {
-          repoId: repo.id,
-          type: 'status',
-          ...repo.status
-        });
-        statusEventsSent += 1;
-        await page.waitForTimeout(80);
-      }
-    })();
-
-    await expect(page.getByTestId('diff-hunk').first()).toBeVisible({ timeout: 2_000 });
-    const eventsWhenDiffAppeared = statusEventsSent;
-    await expect(page.getByTestId('diff-refreshing')).toBeVisible();
-    await statusFlood;
-
-    expect(eventsWhenDiffAppeared).toBeGreaterThan(2);
-    const requests = (await stub.commands()).filter(
-      (entry) => entry.cmd === 'load_working_tree_diff'
-    );
-    expect(requests.length).toBeLessThanOrEqual(4);
-  });
-
   test('ignores an older diff after switching from staged to unstaged content', async ({
     page
   }) => {

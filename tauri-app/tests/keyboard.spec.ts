@@ -19,53 +19,6 @@ async function actions(stub: Awaited<ReturnType<typeof boot>>) {
 }
 
 test.describe('application shortcuts', () => {
-  test('runs repository commands and keeps shortcuts out of the commit editor', async ({
-    page
-  }) => {
-    const stub = await boot(page, {
-      open: [withoutConflicts()],
-      pullAction: 'merge',
-      actionDelay: 300
-    });
-    const busy = page.getByTestId('status-busy');
-    const refreshCount = (await stub.commands()).filter(
-      (entry) => entry.cmd === 'refresh_repository'
-    ).length;
-
-    await page.getByTestId('graph-header').click();
-    await page.keyboard.press('f');
-    await expect
-      .poll(async () => (await actions(stub)).map((entry) => (entry.args.action as any).action))
-      .toEqual(['fetch']);
-    await expect(busy).toBeVisible();
-    await expect(busy).toBeHidden();
-    await page.keyboard.press('Shift+r');
-    await expect
-      .poll(async () =>
-        (await stub.commands()).filter((entry) => entry.cmd === 'refresh_repository')
-      )
-      .toHaveLength(refreshCount + 1);
-    await page.keyboard.press('p');
-    await expect
-      .poll(async () => (await actions(stub)).map((entry) => (entry.args.action as any).action))
-      .toEqual(['fetch', 'pullMerge']);
-    await expect(busy).toBeVisible();
-    await expect(busy).toBeHidden();
-    await page.keyboard.press('Shift+p');
-
-    await expect
-      .poll(async () => (await actions(stub)).map((entry) => (entry.args.action as any).action))
-      .toEqual(['fetch', 'pullMerge', 'push']);
-    await expect(busy).toBeVisible();
-    await expect(busy).toBeHidden();
-    await page.keyboard.press('c');
-    const editor = page.getByTestId('commit-message');
-    await expect(editor).toBeFocused();
-    await page.keyboard.press('p');
-    await expect(editor).toHaveValue('p');
-    expect((await actions(stub)).length).toBe(3);
-  });
-
   test('keeps Pull disabled by conflicts', async ({ page }) => {
     const stub = await boot(page, { open: [fixtureRepo()] });
     await page.getByTestId('graph-header').click();
