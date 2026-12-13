@@ -151,10 +151,16 @@ export interface BootOptions {
   openDelay?: number;
   /** How long the WSL distribution list takes to arrive. */
   wslDelay?: number;
-  /** Window role, from the same query parameter the backend uses. */
+  /**
+   * Window role, from the same query parameter the backend uses.
+   *
+   * `settings` boots the main window and opens its settings modal, because
+   * settings is an in-window modal rather than a document of its own.
+   */
   window?: 'main' | 'compare' | 'settings';
-  /** Initial settings section requested by a direct settings-window entry. */
-  settingsSection?: 'general' | 'updates' | 'git' | 'lfs' | 'appearance' | 'layout' | 'shortcuts';
+  /** Section the settings modal opens on. */
+  settingsSection?:
+    'general' | 'updates' | 'git' | 'credentials' | 'lfs' | 'appearance' | 'layout' | 'shortcuts';
   /** Repository id passed to a compare window. */
   repoId?: number;
   /** The global Git configuration the stub starts with, keyed by Git key. */
@@ -216,12 +222,9 @@ function optionsFor(options: BootOptions): StubOptions {
 /** Load the interface in a page with the stub runtime installed. */
 export async function boot(page: Page, options: BootOptions = {}): Promise<StubApi> {
   const role = options.window ?? 'main';
-  const params = new URLSearchParams({ window: role });
+  const params = new URLSearchParams({ window: role === 'settings' ? 'main' : role });
   if (role === 'compare' && options.repoId !== undefined) {
     params.set('repo', String(options.repoId));
-  }
-  if (role === 'settings' && options.settingsSection) {
-    params.set('section', options.settingsSection);
   }
   if (options.windows || options.macos) {
     await page.addInitScript(
@@ -238,10 +241,15 @@ export async function boot(page: Page, options: BootOptions = {}): Promise<StubA
   const root =
     role === 'compare'
       ? '[data-testid="compare-window"], .empty-state'
-      : role === 'settings'
-        ? '[data-testid="settings-window"]'
-        : '[data-testid="welcome"], [data-testid="graph"]';
+      : '[data-testid="welcome"], [data-testid="graph"]';
   await page.waitForSelector(root);
+  if (role === 'settings') {
+    await page.getByTestId('title-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    if (options.settingsSection) {
+      await page.getByTestId(`settings-nav-${options.settingsSection}`).click();
+    }
+  }
   return {
     async commands() {
       return page.evaluate(() => window.__STUB__.log);

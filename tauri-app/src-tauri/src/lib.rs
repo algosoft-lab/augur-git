@@ -44,13 +44,10 @@ pub fn run(invocation: CliInvocation, forwarded: bool) {
             handle_second_launch(app, &args, &cwd);
         }))
         .plugin(tauri_plugin_store::Builder::default().build())
-        // The settings window is fixed-size, so a saved size can only go stale;
-        // a window-state entry left by an older build would otherwise shrink it.
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 // Saved decorations from older builds must not override each window's configuration.
                 .with_state_flags(StateFlags::all() & !StateFlags::DECORATIONS)
-                .skip_initial_state("settings")
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -140,7 +137,6 @@ pub fn run(invocation: CliInvocation, forwarded: bool) {
             commands::app::set_shortcut,
             commands::app::validate_shortcut,
             commands::app::flush_state,
-            commands::app::open_settings_window,
             commands::app::open_compare_window,
             commands::app::close_compare_window,
             commands::app::focus_main_window,

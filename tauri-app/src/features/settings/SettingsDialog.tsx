@@ -1,13 +1,14 @@
 /**
- * The settings window.
+ * The settings modal.
  *
- * A native standalone window: the backend opens it once and focuses it on
- * repeat requests. The sections cover everything the non-AI build exposes:
- * language, nightly updates, credential storage, the global Git configuration,
- * Git LFS, themes and fonts, the default diff and history behavior, and
- * shortcut overrides. Every change is written through the backend immediately
- * so it survives a crash, and the native menu is rebuilt by the backend when
- * the language changes.
+ * An in-window modal of the main window rather than a separate OS window: the
+ * backend opens no second document, and the modal shares the main window's
+ * store. The sections cover everything the non-AI build exposes: language,
+ * nightly updates, credential storage, the global Git configuration, Git LFS,
+ * themes and fonts, the default diff and history behavior, and shortcut
+ * overrides. Every change is written through the backend immediately so it
+ * survives a crash, and the native menu is rebuilt by the backend when the
+ * language changes.
  */
 
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -16,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CliSettings } from './CliSettings';
 import { CredentialsSettings } from './CredentialsSettings';
 import { GitConfigSettings } from './GitConfigSettings';
+import type { SettingsSection } from './sections';
 import { UpdatesSettings } from './UpdatesSettings';
 
 import { Icon } from '../../components/Icon';
@@ -24,16 +26,13 @@ import * as ipc from '../../bridge/ipc';
 import type {
   DiffLayoutPreference,
   GraphHistoryPreference,
-  LanguagePreference,
-  SettingsSection
+  LanguagePreference
 } from '../../bridge/types';
 import { useStore } from '../../app/store';
-import { findShortcutConflict, SHORTCUT_COMMANDS } from '../../app/keyboard';
+import { findShortcutConflict, hasOpenPopup, SHORTCUT_COMMANDS } from '../../app/keyboard';
 import { t, ta } from '../../i18n/strings';
 import { fuzzyScore } from '../../utils/fuzzy';
 import { THEME_GROUPS } from '../../styles/theme-catalog';
-import { IS_MACOS, WindowControls } from '../shell/WindowControls';
-import { handleTitleBarMouseDown } from '../shell/titleBarDrag';
 import {
   searchSettings,
   SETTINGS_SEARCH_ENTRIES,
@@ -73,9 +72,13 @@ function focusThemeSelector(): void {
   document.querySelector<HTMLButtonElement>('[data-testid="settings-theme"]')?.focus();
 }
 
-export function SettingsWindow({ initialSection = 'general' }: { initialSection?: Section }) {
+export function SettingsDialog() {
   const translate = useStore((state) => state.t);
-  const [section, setSection] = useState<Section>(initialSection);
+  const open = useStore((state) => state.settingsOpen);
+  const section = useStore((state) => state.settingsSection);
+  const request = useStore((state) => state.settingsRequest);
+  const closeSettings = useStore((state) => state.closeSettings);
+  const setSection = useStore((state) => state.setSettingsSection);
   const [fonts, setFonts] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearchResult, setActiveSearchResult] = useState(0);
@@ -83,7 +86,9 @@ export function SettingsWindow({ initialSection = 'general' }: { initialSection?
     section: Section;
     targetTestId: string;
   } | null>(null);
-  const focusThemeAfterNavigation = useRef(initialSection === 'appearance');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef<Element | null>(null);
+  const focusThemeAfterNavigation = useRef(false);
   const searchResults = searchSettings(SETTINGS_SEARCH_ENTRIES, translate, searchQuery);
 
   const selectSearchResult = (result: SettingsSearchResult) => {
@@ -91,12 +96,34 @@ export function SettingsWindow({ initialSection = 'general' }: { initialSection?
     setSection(result.section);
   };
 
+  // A request for the appearance page (the gear, the menu, the palette) puts
+  // the caret on the theme selector. The counter makes a request for the page
+  // already showing count as well; browsing to the page from the nav does not.
   useEffect(() => {
-    if (section === 'appearance' && focusThemeAfterNavigation.current) {
+    if (open && section === 'appearance') {
+      focusThemeAfterNavigation.current = true;
+    }
+    // The page is deliberately not a dependency: a nav click changes the page
+    // without asking for it, and must not move the caret.
+  }, [open, request]);
+
+  useEffect(() => {
+    if (open && section === 'appearance' && focusThemeAfterNavigation.current) {
       focusThemeAfterNavigation.current = false;
       focusThemeSelector();
     }
-  }, [section]);
+  }, [open, section]);
+
+  // A closed modal is unmounted from view, not discarded: without this, a
+  // search or a jump target from the last visit would still be armed.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setSearchQuery('');
+    setActiveSearchResult(0);
+    setNavigationTarget(null);
+  }, [open]);
 
   useEffect(() => {
     if (!navigationTarget || section !== navigationTarget.section) {
@@ -123,84 +150,146 @@ export function SettingsWindow({ initialSection = 'general' }: { initialSection?
   }, [navigationTarget, section]);
 
   useEffect(() => {
-    let cancelled = false;
-    let cleanup: () => void = () => {};
-    void ipc
-      .onSettingsNavigate((nextSection) => {
-        setSection(nextSection);
-        if (nextSection === 'appearance') {
-          focusThemeAfterNavigation.current = true;
-          window.setTimeout(() => {
-            if (!cancelled) focusThemeSelector();
-          }, 0);
-        }
-      })
-      .then((unlisten) => {
-        if (cancelled) unlisten();
-        else cleanup = unlisten;
-      });
+    if (!open) {
+      return;
+    }
+    restoreFocus.current = document.activeElement;
+    const frame = window.requestAnimationFrame(() => dialogRef.current?.focus());
     return () => {
-      cancelled = true;
-      cleanup();
+      window.cancelAnimationFrame(frame);
+      const previous = restoreFocus.current;
+      if (previous instanceof HTMLElement) previous.focus();
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        // An open dropdown keeps Escape for itself, and a field that binds
+        // Escape stops the event before it reaches this listener, so the
+        // search field still clears instead of dismissing the modal. A form
+        // opened from a section (the credential editor) is its own modal, and
+        // dismissing it is not this handler's business.
+        if (hasOpenPopup() || dialogRef.current?.querySelector('[role="dialog"]')) {
+          return;
+        }
+        event.preventDefault();
+        closeSettings();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) {
+        return;
+      }
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) {
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, closeSettings]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
     void ipc
       .listFontFamilies()
       .then(setFonts)
       .catch(() => setFonts([]));
-  }, []);
+  }, [open]);
+
+  if (!open) {
+    return null;
+  }
 
   return (
-    <div className="window-page" data-testid="settings-window">
+    <div
+      className="settings-overlay"
+      data-testid="settings-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeSettings();
+      }}
+    >
       <div
-        className={`window-titlebar${IS_MACOS ? ' window-titlebar--macos' : ''}`}
-        onMouseDown={handleTitleBarMouseDown}
+        className="settings-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-dialog-title"
+        data-testid="settings-dialog"
+        ref={dialogRef}
+        tabIndex={-1}
       >
-        <span className="settings__title" data-testid="settings-title">
-          {t(translate, 'settings-title')}
-        </span>
-        <div
-          className="window-titlebar__drag"
-          {...(IS_MACOS ? { 'data-tauri-drag-region': true } : {})}
-        />
-        <WindowControls />
-      </div>
-      <div className="settings">
-        <nav className="settings__nav">
-          {SECTIONS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className={`settings__nav-item${section === entry.id ? ' is-active' : ''}`}
-              data-testid={`settings-nav-${entry.id}`}
-              onClick={() => setSection(entry.id)}
-            >
-              {t(translate, entry.key)}
-            </button>
-          ))}
-        </nav>
-        <div className="settings__content" data-testid={`settings-${section}`}>
-          <SettingsSearch
-            query={searchQuery}
-            results={searchResults}
-            activeResult={activeSearchResult}
-            onQueryChange={(query) => {
-              setSearchQuery(query);
-              setActiveSearchResult(0);
-            }}
-            onActiveResultChange={setActiveSearchResult}
-            onSelect={selectSearchResult}
-          />
-          {section === 'general' ? <GeneralSection /> : null}
-          {section === 'updates' ? <UpdatesSettings /> : null}
-          {section === 'git' ? <GitConfigSettings /> : null}
-          {section === 'credentials' ? <CredentialsSettings /> : null}
-          {section === 'lfs' ? <LfsSettingsSection /> : null}
-          {section === 'appearance' ? <AppearanceSection fonts={fonts} /> : null}
-          {section === 'layout' ? <LayoutSection /> : null}
-          {section === 'shortcuts' ? <ShortcutsSection /> : null}
+        <div className="settings-dialog__header">
+          <span className="settings__title" id="settings-dialog-title" data-testid="settings-title">
+            {t(translate, 'settings-title')}
+          </span>
+          <button
+            type="button"
+            className="settings-dialog__close"
+            aria-label={t(translate, 'settings-close')}
+            title={t(translate, 'settings-close')}
+            data-testid="settings-close"
+            onClick={closeSettings}
+          >
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+        <div className="settings">
+          <nav className="settings__nav">
+            {SECTIONS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className={`settings__nav-item${section === entry.id ? ' is-active' : ''}`}
+                data-testid={`settings-nav-${entry.id}`}
+                onClick={() => setSection(entry.id)}
+              >
+                {t(translate, entry.key)}
+              </button>
+            ))}
+          </nav>
+          <div className="settings__content" data-testid={`settings-${section}`}>
+            <SettingsSearch
+              query={searchQuery}
+              results={searchResults}
+              activeResult={activeSearchResult}
+              onQueryChange={(query) => {
+                setSearchQuery(query);
+                setActiveSearchResult(0);
+              }}
+              onActiveResultChange={setActiveSearchResult}
+              onSelect={selectSearchResult}
+            />
+            {section === 'general' ? <GeneralSection /> : null}
+            {section === 'updates' ? <UpdatesSettings /> : null}
+            {section === 'git' ? <GitConfigSettings /> : null}
+            {section === 'credentials' ? <CredentialsSettings /> : null}
+            {section === 'lfs' ? <LfsSettingsSection /> : null}
+            {section === 'appearance' ? <AppearanceSection fonts={fonts} /> : null}
+            {section === 'layout' ? <LayoutSection /> : null}
+            {section === 'shortcuts' ? <ShortcutsSection /> : null}
+          </div>
         </div>
       </div>
     </div>
@@ -750,5 +839,3 @@ function ShortcutsSection() {
     </div>
   );
 }
-
-export { Icon };

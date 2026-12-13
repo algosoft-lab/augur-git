@@ -3,10 +3,11 @@ import { expect, test } from '@playwright/test';
 import { boot, fixtureRepo, secondFixtureRepo } from './harness';
 
 /**
- * The standalone comparison and settings windows.
+ * The standalone comparison window and the in-window settings modal.
  *
- * Each is a separate document that talks to the same backend, so each is booted
- * with the same window role the backend puts on the URL.
+ * The compare window is a separate document that talks to the same backend, so
+ * it is booted with the window role the backend puts on the URL; the settings
+ * modal is opened inside the main document through the gear that opens it.
  */
 
 test.describe('comparison window', () => {
@@ -532,14 +533,14 @@ test.describe('comparison window', () => {
     await expect(page.getByTestId('compare-file-src/lib.rs')).toBeVisible();
   });
 
-  test('opens the standalone settings window from the title-bar gear', async ({ page }) => {
-    const stub = await boot(page, { open: [fixtureRepo()] });
+  test('opens the settings modal from the title-bar gear', async ({ page }) => {
+    await boot(page, { open: [fixtureRepo()] });
 
     await page.getByTestId('title-settings').click();
-    // The settings live in their own window, so the main window only asks the
-    // backend to open it and never mounts a surface of its own.
-    await expect(page.getByTestId('settings-window')).toHaveCount(0);
-    expect(await stub.commandNames()).toContain('open_settings_window');
+    // Settings is an in-window modal: the same document shows it, and no
+    // backend window is asked for.
+    await expect(page.getByTestId('settings-dialog')).toBeVisible();
+    await expect(page.getByTestId('settings-title')).toHaveText('Settings');
   });
 
   test('manual SHA input rejects short values and accepts a full object ID', async ({ page }) => {
@@ -681,13 +682,8 @@ test.describe('nightly updates', () => {
     const notice = page.getByTestId('update-notice');
     await expect(notice).toBeVisible();
     await notice.getByRole('button', { name: 'Review update' }).click();
-    await expect
-      .poll(async () =>
-        (await stub.commands()).some(
-          (entry) => entry.cmd === 'open_settings_window' && entry.args.section === 'updates'
-        )
-      )
-      .toBe(true);
+    await expect(page.getByTestId('settings-updates')).toBeVisible();
+    await expect(page.getByTestId('settings-nav-updates')).toHaveClass(/is-active/);
 
     await notice.locator('.update-notice__close').click();
     await expect(notice).toHaveCount(0);
@@ -859,17 +855,15 @@ test.describe('custom title bar', () => {
   });
 });
 
-test.describe('settings window', () => {
-  test('opens directly to the theme selector and responds to navigation requests', async ({
-    page
-  }) => {
-    const stub = await boot(page, { window: 'settings', settingsSection: 'appearance' });
+test.describe('settings modal', () => {
+  test('answers a request for the appearance page while the modal is open', async ({ page }) => {
+    const stub = await boot(page, { window: 'settings', settingsSection: 'general' });
 
-    await expect(page.getByTestId('settings-appearance')).toBeVisible();
-    await expect(page.getByTestId('settings-theme')).toBeFocused();
+    await expect(page.getByTestId('settings-general')).toBeVisible();
 
-    await page.getByTestId('settings-nav-general').click();
-    await stub.emit('augur://settings-navigate', { section: 'appearance' });
+    // The native View > Appearance item lands on the appearance page and puts
+    // the caret on the theme selector, so the request is visibly answered.
+    await stub.emit('augur://menu', { id: 'menu.view.appearance' });
     await expect(page.getByTestId('settings-appearance')).toBeVisible();
     await expect(page.getByTestId('settings-theme')).toBeFocused();
   });
@@ -911,19 +905,25 @@ test.describe('settings window', () => {
     await expect(mode.getByTestId('commit-mode-commit').locator('.menu__check')).toHaveCount(0);
   });
 
-  test('opens under its own title bar with the same controls as the main window', async ({
+  test('dismisses the settings modal with Escape, its close button, and the backdrop', async ({
     page
   }) => {
-    await boot(page, { open: [fixtureRepo()], window: 'settings', windows: true });
+    await boot(page, { open: [fixtureRepo()], windows: true });
 
-    await expect(page.getByTestId('settings-window')).toBeVisible();
-    await expect(page.getByTestId('settings-title')).toHaveText('Settings');
-    await expect(page.getByTestId('window-controls')).toBeVisible();
-    // The window is resizable, so it carries minimize, maximize, and close like
-    // the main window does.
-    await expect(page.getByTestId('window-minimize')).toBeVisible();
-    await expect(page.getByTestId('window-toggle-maximize')).toBeVisible();
-    await expect(page.getByTestId('window-close')).toBeVisible();
+    await page.getByTestId('title-settings').click();
+    await expect(page.getByTestId('settings-dialog')).toHaveAttribute('aria-modal', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0);
+    // The gear that opened the modal gets the focus back.
+    await expect(page.getByTestId('title-settings')).toBeFocused();
+
+    await page.getByTestId('title-settings').click();
+    await page.getByTestId('settings-close').click();
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0);
+
+    await page.getByTestId('title-settings').click();
+    await page.getByTestId('settings-overlay').click({ position: { x: 4, y: 4 } });
+    await expect(page.getByTestId('settings-dialog')).toHaveCount(0);
   });
 
   test('shows the shipped shortcut binding next to an override', async ({ page }) => {
@@ -1016,7 +1016,8 @@ test.describe('settings window', () => {
     await expect(page.getByTestId('select-option-tokyo-night')).toBeVisible();
     await expect(page.getByTestId('select-option-tokyo-night-storm')).toBeVisible();
     await expect(page.getByTestId('select-option-tokyo-night-light')).toBeVisible();
-    await expect(page.getByRole('option')).toHaveCount(3);
+    // Scoped to the select: the graph behind the modal also exposes options.
+    await expect(page.getByTestId('settings-dialog').getByRole('option')).toHaveCount(3);
 
     await page.getByTestId('select-option-tokyo-night-light').click();
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
@@ -1200,14 +1201,8 @@ test.describe('the About dialog', () => {
     await expect
       .poll(async () => (await stub.commands()).some((entry) => entry.cmd === 'check_for_updates'))
       .toBe(true);
-    await expect
-      .poll(async () => {
-        const call = (await stub.commands())
-          .filter((entry) => entry.cmd === 'open_settings_window')
-          .at(-1);
-        return call?.args.section;
-      })
-      .toBe('updates');
+    // The link lands on the section that holds the result it just refreshed.
+    await expect(page.getByTestId('settings-updates')).toBeVisible();
   });
 });
 
@@ -1232,12 +1227,13 @@ test.describe('the in-window menu', () => {
   });
 
   test('opens settings from the Edit menu on the welcome page', async ({ page }) => {
-    const stub = await boot(page, { windows: true });
+    await boot(page, { windows: true });
     await expect(page.getByTestId('title-settings')).toBeVisible();
     await page.getByTestId('menu-file-trigger').click();
     await page.getByTestId('menu-file-edit').click();
     await page.getByTestId('menu-file-settings').click();
-    expect(await stub.commandNames()).toContain('open_settings_window');
+    await expect(page.getByTestId('settings-dialog')).toBeVisible();
+    await expect(page.getByTestId('settings-general')).toBeVisible();
   });
 
   test('switches window mode from View and updates the available destination', async ({ page }) => {
@@ -1256,14 +1252,14 @@ test.describe('the in-window menu', () => {
   });
 
   test('opens the theme settings section from View', async ({ page }) => {
-    const stub = await boot(page, { windows: true });
+    await boot(page, { windows: true });
 
     await page.getByTestId('menu-file-trigger').click();
     await page.getByTestId('menu-file-view').click();
     await page.getByTestId('menu-file-appearance').click();
 
-    const settings = (await stub.commands()).find((entry) => entry.cmd === 'open_settings_window');
-    expect(settings?.args.section).toBe('appearance');
+    await expect(page.getByTestId('settings-appearance')).toBeVisible();
+    await expect(page.getByTestId('settings-nav-appearance')).toHaveClass(/is-active/);
   });
 
   test('adjusts diff font size from View and respects its bounds', async ({ page }) => {
@@ -1341,9 +1337,9 @@ test.describe('the in-window menu', () => {
   });
 
   test('opens settings from the title-bar gear on the welcome page', async ({ page }) => {
-    const stub = await boot(page, { windows: true });
+    await boot(page, { windows: true });
     await page.getByTestId('title-settings').click();
-    expect(await stub.commandNames()).toContain('open_settings_window');
+    await expect(page.getByTestId('settings-dialog')).toBeVisible();
   });
 
   test('opens About from the title-bar app name', async ({ page }) => {
@@ -1358,7 +1354,7 @@ test.describe('the in-window menu', () => {
   test('places the title card before tabs and settings before window controls', async ({
     page
   }) => {
-    const stub = await boot(page, { open: [fixtureRepo()], windows: true });
+    await boot(page, { open: [fixtureRepo()], windows: true });
     await expect(page.getByTestId('tab-bar')).toBeVisible();
     await expect(page.getByTestId('title-branch')).toHaveCount(0);
     await expect(page.getByTestId('title-settings')).toBeVisible();
@@ -1402,7 +1398,7 @@ test.describe('the in-window menu', () => {
     expect(positions.settings).toBeLessThan(positions.controls);
 
     await page.getByTestId('title-settings').click();
-    expect((await stub.commandNames()).filter((c) => c === 'open_settings_window')).toHaveLength(1);
+    await expect(page.getByTestId('settings-dialog')).toBeVisible();
     await expect(page.getByTestId('window-controls')).toBeVisible();
   });
 });
@@ -1425,15 +1421,14 @@ test.describe('the native menu bridge', () => {
     await page.evaluate(() => {
       (window as any).__STUB__.emit('augur://menu', { id: 'menu.settings' });
     });
-    expect(await stub.commandNames()).toContain('open_settings_window');
+    await expect(page.getByTestId('about')).toHaveCount(0);
+    await expect(page.getByTestId('settings-general')).toBeVisible();
 
+    // A second request lands on its own section while the modal is already up.
     await page.evaluate(() => {
       (window as any).__STUB__.emit('augur://menu', { id: 'menu.view.appearance' });
     });
-    const settings = (await stub.commands()).filter(
-      (entry) => entry.cmd === 'open_settings_window'
-    );
-    expect(settings.at(-1)?.args.section).toBe('appearance');
+    await expect(page.getByTestId('settings-appearance')).toBeVisible();
 
     await page.evaluate(() => {
       (window as any).__STUB__.emit('augur://menu', { id: 'menu.view.diff-font-increase' });

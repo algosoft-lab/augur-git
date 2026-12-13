@@ -197,6 +197,18 @@ test.describe('application shortcuts', () => {
     await expect(files.nth(notesIndex - 1)).toBeFocused();
   });
 
+  test('keeps application shortcuts out of the settings modal', async ({ page }) => {
+    const stub = await boot(page, { open: [withoutConflicts()] });
+    await page.getByTestId('title-settings').click();
+    await expect(page.getByTestId('settings-dialog')).toBeVisible();
+
+    // The modal owns the keyboard: a repository shortcut pressed over it must
+    // not reach the graph behind it.
+    await page.keyboard.press('f');
+    await page.keyboard.press('p');
+    expect((await actions(stub)).length).toBe(0);
+  });
+
   test('does not run row or global shortcuts while a context menu is open', async ({ page }) => {
     const stub = await boot(page, { open: [withoutConflicts()] });
     const branch = page.getByTestId('branch-feature/tauri');

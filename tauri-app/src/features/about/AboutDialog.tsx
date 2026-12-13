@@ -28,6 +28,7 @@ export function AboutDialog() {
   const build = useStore((state) => state.build);
   const open = useStore((state) => state.aboutOpen);
   const closeAbout = useStore((state) => state.closeAbout);
+  const openSettings = useStore((state) => state.openSettings);
   const setUpdateStatus = useStore((state) => state.setUpdateStatus);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<Element | null>(null);
@@ -112,7 +113,7 @@ export function AboutDialog() {
       .checkForUpdates()
       .then(setUpdateStatus)
       .catch(() => undefined);
-    void ipc.openSettingsWindow('updates').catch(() => undefined);
+    openSettings('updates');
   };
 
   const closeLabel = t(translate, 'about-close');

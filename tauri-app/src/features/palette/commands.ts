@@ -292,7 +292,7 @@ export function buildPaletteCommands(): PaletteCommand[] {
     t(state.t, 'menu-settings'),
     ['settings', 'preferences', 'configuration'],
     true,
-    () => ipc.openSettingsWindow()
+    () => useStore.getState().openSettings()
   );
   add(
     'app.shortcuts',
@@ -300,7 +300,7 @@ export function buildPaletteCommands(): PaletteCommand[] {
     t(state.t, 'palette-edit-shortcuts'),
     ['settings', 'shortcuts', 'keybindings', 'keyboard'],
     true,
-    () => ipc.openSettingsWindow('shortcuts')
+    () => useStore.getState().openSettings('shortcuts')
   );
   add(
     'app.compare',

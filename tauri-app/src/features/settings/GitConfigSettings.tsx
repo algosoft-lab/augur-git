@@ -1,5 +1,5 @@
 /**
- * The Git section of the settings window: the global Git configuration.
+ * The Git section of the settings modal: the global Git configuration.
  *
  * Every field maps to one allow-listed key the backend knows. Empty fields
  * mean "unset", which returns the key to Git's built-in behavior. Writes are

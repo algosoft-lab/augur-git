@@ -14,7 +14,7 @@ use augur_core::config::{
 };
 use augur_core::git::{GitError, GitRepo};
 use augur_service::error::{CommandError, Result};
-use augur_service::events::{AppEvent, OPEN_PATHS_EVENT, OpenPathsPayload, SETTINGS_NAVIGATE_EVENT};
+use augur_service::events::{AppEvent, OPEN_PATHS_EVENT, OpenPathsPayload};
 use augur_service::state::AppState;
 
 pub use augur_service::commands::app::SettingsPatch;
@@ -388,93 +388,9 @@ pub fn flush_state(state: State<'_, AppState>) {
     augur_service::commands::app::flush_state(&state);
 }
 
-/// A destination section for opening or navigating the settings window.
-#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum SettingsSection {
-    General,
-    Updates,
-    Git,
-    Credentials,
-    Lfs,
-    Appearance,
-    Layout,
-    Shortcuts,
-}
-
-impl SettingsSection {
-    fn query_value(self) -> &'static str {
-        match self {
-            Self::General => "general",
-            Self::Updates => "updates",
-            Self::Git => "git",
-            Self::Credentials => "credentials",
-            Self::Lfs => "lfs",
-            Self::Appearance => "appearance",
-            Self::Layout => "layout",
-            Self::Shortcuts => "shortcuts",
-        }
-    }
-}
-
-#[derive(Clone, serde::Serialize)]
-struct SettingsNavigation {
-    section: SettingsSection,
-}
-
-/// The settings window, opened once and focused on repeat requests.
-///
-/// Async so the window is created off the webview UI thread: on Windows a
-/// synchronous command runs reentrantly inside `WebMessageReceived`, and the
-/// nested message pump wry uses while creating the WebView2 controller leaves
-/// the controller's widget tree uninitialized — a blank, uncloseable window.
-#[tauri::command]
-pub async fn open_settings_window(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    section: Option<SettingsSection>,
-) -> Result<()> {
-    let label = "settings";
-    if let Some(window) = app.get_webview_window(label) {
-        if let Some(section) = section {
-            let _ = window.emit(SETTINGS_NAVIGATE_EVENT, SettingsNavigation { section });
-        }
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        return Ok(());
-    }
-    let title = resolved_title(&state.settings().config.language, "settings-title");
-    let url = section.map_or_else(
-        || "index.html?window=settings".to_string(),
-        |section| {
-            format!(
-                "index.html?window=settings&section={}",
-                section.query_value()
-            )
-        },
-    );
-    // The window is resizable because the content is not one fixed shape: the
-    // credential table and the shortcut list need more room than the narrow
-    // default gives them.
-    let builder = WebviewWindowBuilder::new(&app, label, WebviewUrl::App(url.into()))
-        .title(title)
-        .inner_size(780.0, 560.0)
-        .min_inner_size(640.0, 480.0)
-        .resizable(true)
-        .decorations(cfg!(target_os = "macos"));
-    #[cfg(target_os = "macos")]
-    let builder = builder
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true);
-    builder
-        .build()
-        .map_err(|error| CommandError::new("err-window", error.to_string()))?;
-    Ok(())
-}
-
 /// The standalone comparison window for one repository.
 ///
-/// Async for the same Windows reentrancy reason as `open_settings_window`.
+/// Async for the same Windows reentrancy reason as the window-building commands.
 #[tauri::command]
 pub async fn open_compare_window(
     app: AppHandle,
@@ -658,12 +574,9 @@ mod tests {
     #[test]
     fn window_building_commands_are_async() {
         let source = include_str!("app.rs");
-        for name in ["open_settings_window", "open_compare_window"] {
-            let declaration = format!("pub async fn {name}");
-            assert!(
-                source.contains(&declaration),
-                "{name} must be declared async: a synchronous window-creating command breaks the webview on Windows"
-            );
-        }
+        assert!(
+            source.contains("pub async fn open_compare_window"),
+            "open_compare_window must be declared async: a synchronous window-creating command breaks the webview on Windows"
+        );
     }
 }

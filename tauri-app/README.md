@@ -60,7 +60,7 @@ contextual full-page Diff view. Commit drafts, history searches, list positions,
 and each mode's window bounds are kept separately per repository or mode as
 appropriate. The last selected mode and both sets of window bounds are saved
 in the workspace document. Switching modes never changes the standalone
-Compare or Settings windows, or the About dialog.
+Compare window or the settings and About modals.
 
 ## Remotes
 
@@ -103,7 +103,7 @@ is confirmed first.
 
 Git's HTTPS prompts — fetch, push, clone, submodules, and Git LFS alike — arrive
 in the interface through the async askpass bridge that used to be memory-only.
-The settings window's Credentials section turns them into saved accounts: one
+The settings modal's Credentials section turns them into saved accounts: one
 entry per protocol, host, optional path prefix, username, and scope, with the
 secret in the system keychain, in memory for the session, or in a `0600` file
 that has to be enabled first. A password is never written into the settings
@@ -132,7 +132,7 @@ keys, proxy authentication, and OAuth are out of scope).
 
 ## Global Git configuration
 
-The settings window's Git section edits the global Git configuration that
+The settings modal's Git section edits the global Git configuration that
 `git config --global` writes: the commit identity (`user.name`, `user.email`)
 plus the default branch for new repositories, line-ending handling
 (`core.autocrlf`), and the editor Git opens for commit messages. The keys the

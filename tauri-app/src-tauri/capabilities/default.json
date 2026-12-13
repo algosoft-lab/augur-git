@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities for the main window and the auxiliary compare and settings windows. The application never loads remote content and exposes no shell or process plugin, so the frontend can only reach the application's own commands, two dialogs, clipboard, and allowlisted GitHub release URLs. The store and window-state plugins are driven from Rust, so they need no frontend permission.",
-  "windows": ["main", "compare-*", "settings"],
+  "description": "Capabilities for the main window and the auxiliary compare window. The application never loads remote content and exposes no shell or process plugin, so the frontend can only reach the application's own commands, two dialogs, clipboard, and allowlisted GitHub release URLs. The store and window-state plugins are driven from Rust, so they need no frontend permission.",
+  "windows": ["main", "compare-*"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

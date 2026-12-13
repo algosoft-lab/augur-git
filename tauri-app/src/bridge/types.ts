@@ -127,8 +127,6 @@ export interface WorkspaceState {
 }
 
 export type WindowMode = 'desktop' | 'sidecar';
-export type SettingsSection =
-  'general' | 'updates' | 'git' | 'credentials' | 'lfs' | 'appearance' | 'layout' | 'shortcuts';
 
 export interface LfsEnvironment {
   installed: boolean;

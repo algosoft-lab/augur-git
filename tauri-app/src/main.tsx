@@ -2,8 +2,8 @@
  * Application entry point.
  *
  * The window role comes from the query string the backend put on the URL, so
- * one document serves the main window, a compare window, and the settings
- * window.
+ * one document serves the main window and a compare window; settings is an
+ * in-window modal of the main window rather than a document of its own.
  * Subscriptions are established before the first render of repository content,
  * so no event can arrive while the interface is still assembling.
  */

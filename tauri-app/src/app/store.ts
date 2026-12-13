@@ -2,9 +2,10 @@
  * Application state.
  *
  * One store serves every window. The main window owns the tab list; a compare
- * or settings window ignores the tab state and renders its own surface. Keeping
- * a single store means a settings change made in one window is visible in the
- * others without a second source of truth.
+ * window ignores the tab state and renders its own surface. Keeping a single
+ * store means a settings change made in one window is visible in the others
+ * without a second source of truth. The settings surface is an in-window modal
+ * of the main window, so it shares this store rather than booting its own.
  */
 
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -33,6 +34,7 @@ import type {
   WorkingTreeDiffKind
 } from '../bridge/types';
 import { isGitIdentityError } from '../features/dialogs/identityError';
+import type { SettingsSection } from '../features/settings/sections';
 import { createTranslator, resolveLocale, type Translator } from '../i18n';
 import { conflictKind } from './conflicts';
 import {
@@ -52,7 +54,7 @@ import {
   type RepoState
 } from './repoState';
 
-export type WindowRole = 'main' | 'compare' | 'settings';
+export type WindowRole = 'main' | 'compare';
 
 export type SidecarPage = 'changes' | 'history' | 'branches' | 'diff';
 export type SidecarListPage = Exclude<SidecarPage, 'diff'>;
@@ -220,6 +222,10 @@ interface AppStore {
   updateNotice: UpdateNotice | null;
   /** The About dialog is an in-window modal, not a separate window. */
   aboutOpen: boolean;
+  /** The settings modal, the page it shows, and how often it was asked for. */
+  settingsOpen: boolean;
+  settingsSection: SettingsSection;
+  settingsRequest: number;
 
   // ===== actions =====
   initialize: (role: WindowRole, compareRepoId: number | null) => Promise<void>;
@@ -276,6 +282,9 @@ interface AppStore {
   notify: (notice: Notice | null) => void;
   openAbout: () => void;
   closeAbout: () => void;
+  openSettings: (section?: SettingsSection) => void;
+  closeSettings: () => void;
+  setSettingsSection: (section: SettingsSection) => void;
   setUpdateStatus: (status: UpdateStatus) => void;
   setUpdateNotice: (notice: UpdateNotice | null) => void;
 
@@ -937,6 +946,9 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
     updateStatus: null,
     updateNotice: null,
     aboutOpen: false,
+    settingsOpen: false,
+    settingsSection: 'general',
+    settingsRequest: 0,
 
     async initialize(role, compareRepoId) {
       if (get().ready) {
@@ -1580,7 +1592,7 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
     },
 
     openOverlay(overlay) {
-      set({ overlay, paletteOpen: false });
+      set({ overlay, paletteOpen: false, settingsOpen: false });
     },
 
     closeOverlay() {
@@ -1595,7 +1607,7 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
       const state = get();
       if (state.paletteOpen) {
         set({ paletteOpen: false });
-      } else if (state.overlay.kind === 'none' && !state.aboutOpen) {
+      } else if (state.overlay.kind === 'none' && !state.aboutOpen && !state.settingsOpen) {
         set({ paletteOpen: true });
       }
     },
@@ -1605,11 +1617,40 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
     },
 
     openAbout() {
-      set({ aboutOpen: true, paletteOpen: false });
+      set({ aboutOpen: true, paletteOpen: false, settingsOpen: false });
     },
 
     closeAbout() {
       set({ aboutOpen: false });
+    },
+
+    openSettings(section) {
+      const state = get();
+      const settingsRequest = state.settingsRequest + 1;
+      if (state.settingsOpen) {
+        // Already up: a request without a page leaves the page alone, the way
+        // focusing the settings window used to.
+        set({ settingsSection: section ?? state.settingsSection, settingsRequest });
+        return;
+      }
+      // Settings is a modal, so it is the only surface on screen: a dialog left
+      // underneath it would be unreachable while the overlay covers the window.
+      set({
+        settingsOpen: true,
+        settingsSection: section ?? 'general',
+        settingsRequest,
+        overlay: { kind: 'none' },
+        paletteOpen: false,
+        aboutOpen: false
+      });
+    },
+
+    closeSettings() {
+      set({ settingsOpen: false });
+    },
+
+    setSettingsSection(settingsSection) {
+      set({ settingsSection });
     },
 
     setUpdateStatus(updateStatus) {

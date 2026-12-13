@@ -1,5 +1,5 @@
 /**
- * The Updates section of the settings window.
+ * The Updates section of the settings modal.
  *
  * Checking, downloading, and installing live here rather than in the About
  * dialog, which only links to this page. The main-window notice routes the

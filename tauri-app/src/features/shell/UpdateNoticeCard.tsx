@@ -12,6 +12,7 @@ export function UpdateNoticeCard() {
   const notice = useStore((state) => state.updateNotice);
   const status = useStore((state) => state.updateStatus);
   const setUpdateNotice = useStore((state) => state.setUpdateNotice);
+  const openSettings = useStore((state) => state.openSettings);
 
   if (!notice) return null;
 
@@ -52,7 +53,7 @@ export function UpdateNoticeCard() {
           type="button"
           className="primary-button"
           onClick={() => {
-            if (isWindowsInstaller) void ipc.openSettingsWindow('updates');
+            if (isWindowsInstaller) openSettings('updates');
             else void openUrl(releaseUrl).catch(() => undefined);
           }}
         >

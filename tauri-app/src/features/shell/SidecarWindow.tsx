@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 
 import { Icon } from '../../components/Icon';
 import { Spinner } from '../../components/controls';
-import * as ipc from '../../bridge/ipc';
 import { useStore, type RepoState, type SidecarListPage } from '../../app/store';
 import { t } from '../../i18n/strings';
 import { BottomPanel } from '../diff/BottomPanel';
@@ -27,6 +26,7 @@ export function SidecarWindow({ repo }: { repo: RepoState }) {
   const translate = useStore((state) => state.t);
   const ui = useStore((state) => state.sidecarUi[repo.id]);
   const patchSidecarUi = useStore((state) => state.patchSidecarUi);
+  const openSettings = useStore((state) => state.openSettings);
   const page = ui?.page ?? 'changes';
   const returnPage = ui?.diffReturnPage ?? 'changes';
   const activePage = page === 'diff' ? returnPage : page;
@@ -72,7 +72,7 @@ export function SidecarWindow({ repo }: { repo: RepoState }) {
             aria-label={t(translate, 'menu-settings')}
             title={t(translate, 'menu-settings')}
             data-testid="sidecar-settings"
-            onClick={() => void ipc.openSettingsWindow()}
+            onClick={() => openSettings()}
           >
             <Icon name="settings" size={16} />
           </button>

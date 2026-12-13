@@ -1,9 +1,10 @@
 /**
  * Window router and event bootstrap.
  *
- * One bundle serves every window. The role in the URL decides which surface is
+ * One bundle serves both windows. The role in the URL decides which surface is
  * mounted; the event subscriptions are shared because a settings change or a
- * forwarded CLI path has to reach all of them.
+ * forwarded CLI path has to reach both of them. The settings surface is an
+ * in-window modal of the main window, so it is not a role.
  */
 
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,10 +12,8 @@ import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import * as ipc from '../bridge/ipc';
 import { CompareWindow } from '../features/compare/CompareWindow';
 import { MainWindow } from '../features/shell/MainWindow';
-import { SettingsWindow } from '../features/settings/SettingsWindow';
 import { applyTheme } from '../styles/themes';
 import { activeRepo, hasLocalBranches, useStore, type WindowRole } from './store';
-import type { SettingsSection } from '../bridge/types';
 import { DEFAULT_THEME, DEFAULT_TYPOGRAPHY } from '../styles/themes';
 import { hasOpenPopup, keysForCommand, matchesShortcut } from './keyboard';
 import { triggerPull, triggerPush } from '../features/repository/Toolbar';
@@ -23,7 +22,6 @@ import { MENU_ACTION_EVENT } from './menu';
 interface WindowTarget {
   role: WindowRole;
   compareRepoId: number | null;
-  settingsSection: SettingsSection | null;
 }
 
 function readTarget(): WindowTarget {
@@ -33,25 +31,10 @@ function readTarget(): WindowTarget {
     const repo = Number(params.get('repo'));
     return {
       role: 'compare',
-      compareRepoId: Number.isFinite(repo) && repo > 0 ? repo : null,
-      settingsSection: null
+      compareRepoId: Number.isFinite(repo) && repo > 0 ? repo : null
     };
   }
-  if (requested === 'settings') {
-    const section = params.get('section');
-    const settingsSection: SettingsSection | null =
-      section === 'general' ||
-      section === 'updates' ||
-      section === 'git' ||
-      section === 'lfs' ||
-      section === 'appearance' ||
-      section === 'layout' ||
-      section === 'shortcuts'
-        ? section
-        : null;
-    return { role: 'settings', compareRepoId: null, settingsSection };
-  }
-  return { role: 'main', compareRepoId: null, settingsSection: null };
+  return { role: 'main', compareRepoId: null };
 }
 
 export function App() {
@@ -60,9 +43,6 @@ export function App() {
   const theme = useStore((state) => state.config.theme);
   const typography = useStore((state) => state.config.typography);
   const [fatal, setFatal] = useState<string | null>(null);
-  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(
-    target.settingsSection
-  );
 
   // The document is styled before anything is fetched, so a failure during
   // start-up is a readable message rather than an unstyled white page.
@@ -148,7 +128,6 @@ export function App() {
             void handleMenuAction(id);
           })
         );
-        await subscribe(ipc.onSettingsNavigate(setSettingsSection));
         await store.initialize(target.role, target.compareRepoId);
         if (!cancelled) {
           applyThemeFromState();
@@ -202,7 +181,12 @@ export function App() {
         }
         return;
       }
-      if (state.paletteOpen || state.overlay.kind !== 'none' || state.aboutOpen) {
+      if (
+        state.paletteOpen ||
+        state.overlay.kind !== 'none' ||
+        state.aboutOpen ||
+        state.settingsOpen
+      ) {
         return;
       }
       const targetElement = event.target;
@@ -295,14 +279,8 @@ export function App() {
     return <div className="app" />;
   }
 
-  let surface: ReactNode;
-  if (target.role === 'settings') {
-    surface = <SettingsWindow initialSection={settingsSection ?? 'general'} />;
-  } else if (target.role === 'compare') {
-    surface = <CompareWindow repoId={target.compareRepoId} />;
-  } else {
-    surface = <MainWindow />;
-  }
+  const surface =
+    target.role === 'compare' ? <CompareWindow repoId={target.compareRepoId} /> : <MainWindow />;
 
   return <WindowErrorBoundary>{surface}</WindowErrorBoundary>;
 }
@@ -406,10 +384,10 @@ async function handleMenuAction(id: string): Promise<void> {
       globalThis.dispatchEvent(new CustomEvent('augur:new-tab'));
       break;
     case 'menu.settings':
-      await ipc.openSettingsWindow();
+      state.openSettings();
       break;
     case 'menu.view.appearance':
-      await ipc.openSettingsWindow('appearance');
+      state.openSettings('appearance');
       break;
     case 'menu.view.mode-toggle':
       window.dispatchEvent(new CustomEvent('augur:toggle-window-mode'));

@@ -84,7 +84,6 @@ import type {
   ResetPreview,
   ResetTarget,
   RepoSummary,
-  SettingsSection,
   ShortcutState,
   ThemePreference,
   TypographySettings,
@@ -105,7 +104,6 @@ export const LFS_CLONE_PROGRESS_EVENT = 'augur://lfs-clone-progress';
 export const LFS_CREDENTIAL_REQUEST_EVENT = 'augur://lfs-credential-request';
 export const APP_EVENT = 'augur://app-event';
 export const MENU_EVENT = 'augur://menu';
-export const SETTINGS_NAVIGATE_EVENT = 'augur://settings-navigate';
 export const UPDATE_EVENT = 'augur://update-event';
 export const OPEN_PATHS_EVENT = 'augur://open-paths';
 export const DROP_EVENT = 'augur://drop-paths';
@@ -543,10 +541,6 @@ export async function flushState(): Promise<void> {
   return invoke<void>('flush_state');
 }
 
-export async function openSettingsWindow(section?: SettingsSection): Promise<void> {
-  return invoke<void>('open_settings_window', { section: section ?? null });
-}
-
 export async function openCompareWindow(repoId: number): Promise<string> {
   return invoke<string>('open_compare_window', { repoId });
 }
@@ -639,14 +633,6 @@ export function onUpdateEvent(handler: (event: UpdateEvent) => void): Promise<Un
 
 export function onMenuEvent(handler: (id: string) => void): Promise<UnlistenFn> {
   return listen<{ id: string }>(MENU_EVENT, (event) => handler(event.payload.id));
-}
-
-export function onSettingsNavigate(
-  handler: (section: SettingsSection) => void
-): Promise<UnlistenFn> {
-  return listen<{ section: SettingsSection }>(SETTINGS_NAVIGATE_EVENT, (event) =>
-    handler(event.payload.section)
-  );
 }
 
 export function onOpenPaths(handler: (paths: string[]) => void): Promise<UnlistenFn> {

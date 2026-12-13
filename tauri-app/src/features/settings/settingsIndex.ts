@@ -1,5 +1,5 @@
-import type { SettingsSection } from '../../bridge/types';
 import type { Translator } from '../../i18n';
+import type { SettingsSection } from './sections';
 import { fuzzyScore } from '../../utils/fuzzy';
 
 export interface SettingsSearchEntry {

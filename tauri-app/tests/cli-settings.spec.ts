@@ -41,6 +41,10 @@ test('CLI settings offers repair and explains PATH setup', async ({ page }) => {
   await expect(page.getByTestId('cli-install')).toHaveClass(/cli-settings__button--primary/);
   await expect(page.getByTestId('cli-uninstall')).toHaveClass(/cli-settings__button--danger/);
   await expect(page.getByTestId('settings-cli')).toContainText('fish_add_path ~/.local/bin');
+  // The ring is what shows a keyboard user which action is armed. The settings
+  // modal was opened with the mouse, so a key press is needed to put the
+  // browser in keyboard modality before focusing the button programmatically.
+  await page.keyboard.press('Tab');
   await page.getByTestId('cli-install').focus();
   await expect(page.getByTestId('cli-install')).toBeFocused();
   await expect(page.getByTestId('cli-install')).toHaveCSS('outline-style', 'solid');

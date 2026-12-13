@@ -2,11 +2,11 @@
  * The dialog a blocked commit opens.
  *
  * Git refuses to create a commit until it knows who the author is. Rather than
- * sending the interface's user to the settings window, this dialog collects
- * the two missing values, writes them to the repository's own global
- * configuration — a WSL repository gets its distro's configuration — and
- * retries the commit that was interrupted. The full settings window stays one
- * click away for everything beyond identity.
+ * sending the interface's user to the settings modal, this dialog collects the
+ * two missing values, writes them to the repository's own global configuration
+ * — a WSL repository gets its distro's configuration — and retries the commit
+ * that was interrupted. The full settings modal stays one click away for
+ * everything beyond identity.
  */
 
 import { useEffect, useState } from 'react';
@@ -29,6 +29,7 @@ export function GitIdentityDialog({
   const translate = useStore((state) => state.t);
   const repo = useStore((state) => state.repos[overlay.repoId]);
   const closeOverlay = useStore((state) => state.closeOverlay);
+  const openSettings = useStore((state) => state.openSettings);
   const runAction = useStore((state) => state.runAction);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -137,7 +138,7 @@ export function GitIdentityDialog({
             type="button"
             className="tool-button"
             data-testid="git-identity-settings"
-            onClick={() => void ipc.openSettingsWindow('git')}
+            onClick={() => openSettings('git')}
           >
             {t(translate, 'git-identity-open-settings')}
           </button>

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { useStore } from '../../app/store';
-import * as ipc from '../../bridge/ipc';
 import type {
   CredentialEntryView,
   CredentialStorage,
@@ -48,6 +47,7 @@ export function VaultTab({
   onTestEntry: (entry: CredentialEntryView) => void;
 }) {
   const translate = useStore((state) => state.t);
+  const openSettings = useStore((state) => state.openSettings);
 
   if (snapshot.isWsl) {
     return (
@@ -182,7 +182,7 @@ export function VaultTab({
             type="button"
             className="tool-button"
             data-testid="repo-creds-open-global"
-            onClick={() => void ipc.openSettingsWindow('credentials')}
+            onClick={() => openSettings('credentials')}
           >
             {t(translate, 'repo-creds-vault-open-global')}
           </button>

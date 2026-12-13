@@ -39,6 +39,7 @@ export function TitleBar({
   const charDiff = useStore((state) => state.config.view.diff_char_diff);
   const openTab = useStore((state) => state.openTab);
   const openAbout = useStore((state) => state.openAbout);
+  const openSettings = useStore((state) => state.openSettings);
   const tabs = useStore((state) => state.tabs);
   const activeTabKey = useStore((state) => state.activeTabKey);
   const selectTab = useStore((state) => state.selectTab);
@@ -176,9 +177,7 @@ export function TitleBar({
       label: t(translate, 'menu-settings'),
       icon: <Icon name="settings" />,
       separatorBefore: true,
-      onSelect: () => {
-        void ipc.openSettingsWindow();
-      }
+      onSelect: openSettings
     }
   ];
 
@@ -326,9 +325,7 @@ export function TitleBar({
         title={t(translate, 'menu-settings')}
         aria-label={t(translate, 'menu-settings')}
         data-testid="title-settings"
-        onClick={() => {
-          void ipc.openSettingsWindow();
-        }}
+        onClick={() => openSettings()}
       >
         <Icon name="settings" size={14} />
       </button>

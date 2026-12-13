@@ -23,7 +23,7 @@ export interface CredentialDraft {
 
 export type DraftIssue = 'host' | 'username' | 'password';
 
-/** A new draft, scoped to the repository the settings window was opened from. */
+/** A new draft, scoped to the repository the settings modal was opened from. */
 export function emptyDraft(storage: CredentialStorage, repository: string | null): CredentialDraft {
   return {
     id: null,
