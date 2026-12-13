@@ -111,7 +111,7 @@ pub enum ThemePreference {
 
 impl Default for ThemePreference {
     fn default() -> Self {
-        Self::ClaudeDark
+        Self::AtomOneDark
     }
 }
 
@@ -693,7 +693,7 @@ mod tests {
     #[test]
     fn defaults_match_the_reference_application() {
         let config = AppConfig::default();
-        assert_eq!(config.theme, ThemePreference::ClaudeDark);
+        assert_eq!(config.theme, ThemePreference::AtomOneDark);
         assert_eq!(config.language, LanguagePreference::System);
         assert_eq!(config.view.diff_layout, DiffLayoutPreference::Inline);
         assert!(!config.view.diff_soft_wrap);

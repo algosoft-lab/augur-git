@@ -336,7 +336,7 @@ function install(
     lfs_auto_download: true,
     lfs_download_on_open: false,
     dismissed_update_commit: null,
-    theme: options.theme ?? 'claude-dark',
+    theme: options.theme ?? 'atom-one-dark',
     language: 'system',
     view: {
       show_untracked: options.showUntracked ?? true,

@@ -895,7 +895,7 @@ export const useStore = create<AppStore>((storeSet, storeGet) => {
       schema_version: 3,
       auto_check_updates: true,
       dismissed_update_commit: null,
-      theme: 'claude-dark',
+      theme: 'atom-one-dark',
       language: 'system',
       view: {
         show_untracked: true,
