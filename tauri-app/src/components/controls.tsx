@@ -694,7 +694,14 @@ export function Menu({
             </button>
             {openPath[parents.length] === item.id ? (
               <div
-                className="menu__submenu"
+                className={[
+                  'menu__submenu',
+                  item.children.some((child) => child.children && child.children.length > 0)
+                    ? 'menu__submenu--has-submenus'
+                    : ''
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 role="menu"
                 data-testid={`${prefix}-${item.id}-submenu`}
               >

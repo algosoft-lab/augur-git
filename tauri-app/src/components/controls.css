@@ -488,6 +488,14 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
 }
 
+/* A submenu hosting another submenu must let it escape the box. Leaving
+ * overflow-y on it also makes overflow-x computed auto, which turns the child
+ * submenu into a horizontal scrollbar instead of a menu opening beside it. */
+.menu__submenu--has-submenus {
+  max-height: none;
+  overflow: visible;
+}
+
 .menu--end .menu__list {
   right: 0;
   left: auto;

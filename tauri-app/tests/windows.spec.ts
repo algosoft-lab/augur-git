@@ -1304,6 +1304,30 @@ test.describe('the in-window menu', () => {
     await expect(page.getByTestId('menu-file-branch')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  test('opens the nested Branch menu without a horizontal scrollbar', async ({ page }) => {
+    const repo = fixtureRepo();
+    repo.status.files = repo.status.files.filter((file) => file.index !== 'U');
+    await boot(page, { open: [repo], windows: true });
+
+    await page.getByTestId('menu-file-trigger').click();
+    await page.getByTestId('menu-file-edit').click();
+    await page.getByTestId('menu-file-branch').click();
+    await expect(page.getByTestId('menu-file-branch-submenu')).toBeVisible();
+
+    const horizontalScrollers = await page
+      .locator('.menu__list, .menu__submenu')
+      .evaluateAll((elements) =>
+        elements
+          .filter((element) => {
+            const overflowX = getComputedStyle(element).overflowX;
+            const canScroll = overflowX === 'auto' || overflowX === 'scroll';
+            return canScroll && element.scrollWidth > element.clientWidth;
+          })
+          .map((element) => element.getAttribute('data-testid') ?? element.className)
+      );
+    expect(horizontalScrollers).toEqual([]);
+  });
+
   test('opens About from the Help menu on the welcome page', async ({ page }) => {
     await boot(page, { windows: true });
 
