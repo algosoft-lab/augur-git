@@ -27,11 +27,11 @@ export type RemoteMenuCommand =
    */
   | { kind: 'pull'; remote: string; branch: string; rebase: boolean }
   /**
-   * Push the current branch to a remote.
+   * Push the current branch to a remote without changing its upstream.
    *
    * The target is resolved when the command runs: a branch that already
    * tracks a branch on that remote is pushed there, and one that does not is
-   * published with the upstream prompt.
+   * pushed to the branch of the same name.
    */
   | { kind: 'pushCurrent'; remote: string }
   /**
@@ -142,28 +142,26 @@ export function pullTarget(
 }
 
 /**
- * What a push of the current branch to a remote does.
+ * The branch a push of the current branch to a remote targets.
  *
  * A branch that already tracks a branch on that remote is pushed there. One
- * that does not is published, which the interface confirms first because it
- * also sets the upstream.
+ * that does not is pushed to the branch of the same name. Pushing never
+ * changes the current branch's upstream.
  */
-export type PushCurrentPlan =
-  | { kind: 'push'; remote: string; branch: string }
-  | { kind: 'publish'; remote: string; branch: string };
+export interface PushCurrentTarget {
+  remote: string;
+  branch: string;
+}
 
 export function planPushCurrent(
   remote: string,
   options: Pick<RemoteMenuOptions, 'branch' | 'upstream' | 'remotes'>
-): PushCurrentPlan | null {
+): PushCurrentTarget | null {
   if (options.branch.length === 0) {
     return null;
   }
   const tracked = trackedBranch(remote, options);
-  if (tracked) {
-    return { kind: 'push', remote, branch: tracked };
-  }
-  return { kind: 'publish', remote, branch: options.branch };
+  return { remote, branch: tracked ?? options.branch };
 }
 
 /**

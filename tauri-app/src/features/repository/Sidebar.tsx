@@ -147,9 +147,9 @@ export function Sidebar({
   /**
    * Run one of the remote operations.
    *
-   * The command names the target, and the target decides what runs: a push
-   * that would publish a branch asks first, and a pull that rebases is
-   * checked before it starts.
+   * The command names the target, and the target decides what runs: a pull
+   * that rebases is checked before it starts, and a push never changes the
+   * current branch's upstream.
    */
   const runRemoteCommand = (command: RemoteMenuCommand) => {
     switch (command.kind) {
@@ -169,22 +169,18 @@ export function Sidebar({
         }
         break;
       case 'pushCurrent': {
-        const plan = planPushCurrent(command.remote, menuOptions);
-        if (!plan) {
+        const target = planPushCurrent(command.remote, menuOptions);
+        if (!target) {
           return;
         }
-        if (plan.kind === 'push') {
-          void runAction(repo.id, {
-            action: 'pushTo',
-            remote: plan.remote,
-            branch: plan.branch,
-            force: false
-          });
-        } else {
-          // The branch does not exist on that remote yet, so publishing it is
-          // confirmed first.
-          openOverlay({ kind: 'pushSetUpstream', branch: plan.branch, remote: plan.remote });
-        }
+        // Pushing must not rewrite the branch's upstream: that is only done
+        // by the explicit set-upstream menu entries.
+        void runAction(repo.id, {
+          action: 'pushTo',
+          remote: target.remote,
+          branch: target.branch,
+          force: false
+        });
         break;
       }
       case 'setUpstream':

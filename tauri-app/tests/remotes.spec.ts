@@ -226,21 +226,25 @@ test.describe('multi-remote operations', () => {
     expect(await stub.commandNames()).toContain('probe_rebase');
   });
 
-  test('asks before publishing the current branch to another remote', async ({ page }) => {
+  test('pushes to another remote without changing the upstream', async ({ page }) => {
     const stub = await boot(page, { open: [multiRemoteRepo()] });
     await expect(page.getByTestId('repo-7')).toBeVisible();
 
     await rightClick(page, '[data-testid="sidebar-toggle-remote-upstream"]');
     await page.getByTestId('context-push-remote').click();
 
-    await expect(page.getByTestId('push-upstream-dialog')).toBeVisible();
-    await expect(page.getByTestId('push-upstream-dialog')).toContainText('upstream');
-    await page.getByTestId('push-upstream-confirm').click();
+    await expect(page.getByTestId('push-upstream-dialog')).toHaveCount(0);
+    await expect
+      .poll(async () =>
+        (await stub.commands())
+          .filter((entry) => entry.cmd === 'run_action')
+          .map((entry) => (entry.args as any).action)
+      )
+      .toEqual([{ action: 'pushTo', remote: 'upstream', branch: 'master', force: false }]);
 
-    const actions = (await stub.commands())
-      .filter((entry) => entry.cmd === 'run_action')
-      .map((entry) => (entry.args as any).action);
-    expect(actions).toEqual([{ action: 'pushSetUpstream', remote: 'upstream', branch: 'master' }]);
+    // The remote a plain pull and push use stays the same.
+    await expect(page.getByTestId('remote-upstream-tag-origin')).toBeVisible();
+    await expect(page.getByTestId('remote-upstream-tag-upstream')).toHaveCount(0);
   });
 
   test('pushes the current branch to the branch of one remote', async ({ page }) => {

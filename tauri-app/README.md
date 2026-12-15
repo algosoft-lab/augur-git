@@ -106,8 +106,9 @@ upstream and reach every remote, so a repository with several remotes can be
 worked on one remote at a time without losing the wide operations.
 
 A pull that rebases is checked before it starts, exactly like the toolbar's
-pull, and a push that would publish a branch to a remote it does not track yet
-is confirmed first.
+pull. Pushing to a remote, including publishing a branch it does not track
+yet, never changes the current branch's upstream; only the explicit upstream
+actions in a remote's group or branch menu do.
 
 ## HTTPS credentials
 

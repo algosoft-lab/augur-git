@@ -254,13 +254,12 @@ describe('push plan', () => {
     expect(
       planPushCurrent('origin', { branch: 'main', upstream: 'origin/main', remotes: ['origin'] })
     ).toEqual({
-      kind: 'push',
       remote: 'origin',
       branch: 'main'
     });
   });
 
-  it('publishes a branch that does not track that remote', () => {
+  it('pushes to the branch of the same name when the remote is not tracked', () => {
     expect(
       planPushCurrent('upstream', {
         branch: 'main',
@@ -268,7 +267,6 @@ describe('push plan', () => {
         remotes: ['origin', 'upstream']
       })
     ).toEqual({
-      kind: 'publish',
       remote: 'upstream',
       branch: 'main'
     });
