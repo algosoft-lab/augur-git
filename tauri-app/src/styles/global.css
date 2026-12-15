@@ -1664,25 +1664,40 @@ body .diff ::selection {
   flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
   padding: 24px;
+  overflow-y: auto;
+}
+
+.welcome__card {
+  display: flex;
+  width: min(560px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: auto 0;
+  padding: 28px 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tab-bar-background) 42%, var(--background));
+  box-shadow: 0 14px 36px rgb(0 0 0 / 16%);
 }
 
 .welcome__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .welcome__brand img {
   width: 48px;
   height: 48px;
+  flex: 0 0 auto;
 }
 
 .welcome__title {
-  font-size: calc(var(--ui-font-size) * 1.25);
+  font-size: calc(var(--ui-font-size) * 1.35);
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .welcome__tagline {
@@ -1692,53 +1707,149 @@ body .diff ::selection {
 
 .welcome__actions {
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   justify-content: center;
 }
 
+.welcome__actions .tool-button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  transition:
+    background-color 100ms ease,
+    border-color 100ms ease,
+    transform 80ms ease;
+}
+
+.welcome__actions .tool-button:hover:not(:disabled) {
+  border-color: var(--accent-background);
+  background: var(--list-hover-background);
+}
+
+.welcome__actions .tool-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.welcome__actions .tool-button:focus-visible {
+  outline: 2px solid var(--accent-background);
+  outline-offset: 2px;
+}
+
+.welcome__actions .tool-button--primary {
+  border-color: var(--primary-background);
+  background: var(--primary-background);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.welcome__actions .tool-button--primary:hover:not(:disabled) {
+  border-color: var(--accent-background);
+  background: var(--accent-background);
+}
+
 .welcome__hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted-foreground);
-  font-size: calc(var(--ui-font-size) * 0.7);
+  font-size: calc(var(--ui-font-size) * 0.72);
 }
 
 .welcome__recent {
   display: flex;
-  width: min(420px, 100%);
+  width: 100%;
+  min-width: 0;
   flex-direction: column;
   gap: 4px;
-  margin-top: 8px;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
 .welcome__recent-title {
+  padding: 0 8px 2px;
   color: var(--muted-foreground);
-  font-size: calc(var(--ui-font-size) * 0.7);
+  font-size: calc(var(--ui-font-size) * 0.68);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-align: left;
+}
+
+.welcome__recent-list {
+  display: flex;
+  max-height: 220px;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
 }
 
 .welcome__recent-item {
   display: flex;
-  height: 26px;
+  height: 30px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 8px;
-  border-radius: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
   color: var(--foreground);
   font: inherit;
   font-size: calc(var(--ui-font-size) * 0.75);
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color 90ms ease,
+    border-color 90ms ease;
+}
+
+.welcome__recent-item svg {
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
 }
 
 .welcome__recent-item:hover {
+  border-color: var(--border);
   background: var(--list-hover-background);
+}
+
+.welcome__recent-item:hover svg {
+  color: var(--accent-background);
+}
+
+.welcome__recent-item:focus-visible {
+  outline: 2px solid var(--accent-background);
+  outline-offset: 1px;
 }
 
 .welcome__recent-path {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Keep the start-page menu under its trigger on shorter windows. */
+.welcome-more-menu .menu__item--detailed {
+  min-height: 36px;
+  padding-block: 3px;
+}
+
+.welcome-more-menu .menu__item-content {
+  gap: 1px;
+}
+
+@media (max-width: 520px) {
+  .welcome {
+    padding: 16px;
+  }
+
+  .welcome__card {
+    padding: 20px 16px;
+    border-radius: 12px;
+  }
 }
 
 /* ===== Settings and About ===== */

@@ -168,7 +168,6 @@ mod tests {
         "homebrew-copy-upgrade",
         "homebrew-upgrade-hint",
         "install-update",
-        "menu-more",
         "menu-reset",
         "open-release-page",
         "rebase-sha-placeholder",

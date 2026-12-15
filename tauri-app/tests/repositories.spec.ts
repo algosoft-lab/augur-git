@@ -59,6 +59,40 @@ test.describe('repositories', () => {
     await expect(recent.first()).toContainText('augur-git');
   });
 
+  test('opens global tools from the welcome page More menu', async ({ page }) => {
+    await boot(page);
+    const openMore = async (item: string) => {
+      await page.getByTestId('welcome-more').click();
+      await expect(page.getByTestId('welcome-more-menu')).toBeVisible();
+      await page.getByTestId(`welcome-more-menu-${item}`).click();
+    };
+
+    const sections = [
+      ['credentials', 'credentials'],
+      ['git-config', 'git'],
+      ['git-lfs', 'lfs'],
+      ['appearance', 'appearance'],
+      ['shortcuts', 'shortcuts'],
+      ['updates', 'updates']
+    ] as const;
+    for (const [item, section] of sections) {
+      await openMore(item);
+      await expect(page.getByTestId('settings-dialog')).toBeVisible();
+      await expect(page.getByTestId(`settings-${section}`)).toBeVisible();
+      await page.getByTestId('settings-close').click();
+    }
+
+    await openMore('palette');
+    await expect(page.getByTestId('palette')).toBeVisible();
+    await page.getByTestId('palette-input').press('Escape');
+    await expect(page.getByTestId('palette')).toHaveCount(0);
+
+    await openMore('about');
+    await expect(page.getByTestId('about')).toBeVisible();
+    await page.getByTestId('about-close').click();
+    await expect(page.getByTestId('about')).toHaveCount(0);
+  });
+
   test('shows the folder drop page over an open repository and hides it on drag leave', async ({
     page
   }) => {

@@ -62,6 +62,16 @@ appropriate. The last selected mode and both sets of window bounds are saved
 in the workspace document. Switching modes never changes the standalone
 Compare window or the settings and About modals.
 
+## Start page
+
+The start page shown when no repository is open offers Open, Clone, Open WSL
+Repository on Windows, and recent repositories. Its More menu keeps the global
+tools that work without an open repository one click away: credentials, Git
+configuration, Git LFS, the command palette, appearance, keyboard shortcuts,
+updates, and About. Repository-scoped actions such as branches, stash, merge,
+rebase, patches, Compare, remotes, reset, and force push stay in the repository
+toolbar's More menu because they need an open repository.
+
 ## Remotes
 
 The sidebar groups remote-tracking branches under the remote they belong to.
