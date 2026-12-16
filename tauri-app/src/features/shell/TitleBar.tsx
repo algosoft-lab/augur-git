@@ -192,6 +192,13 @@ export function TitleBar({
       onSelect: onToggleMode
     },
     {
+      id: 'reload-interface',
+      label: t(translate, 'menu-reload-interface'),
+      icon: <Icon name="refresh-cw" />,
+      separatorBefore: true,
+      onSelect: () => dispatchMenuAction('menu.view.reload-interface')
+    },
+    {
       id: 'diff-font-increase',
       label: t(translate, 'shortcut-diff-font-increase'),
       icon: <Icon name="plus" />,
@@ -232,6 +239,13 @@ export function TitleBar({
       label: t(translate, 'menu-about'),
       icon: <Icon name="file" />,
       onSelect: openAbout
+    },
+    {
+      id: 'reset-ui-cache',
+      label: t(translate, 'menu-reset-ui-cache'),
+      icon: <Icon name="trash-2" />,
+      separatorBefore: true,
+      onSelect: () => dispatchMenuAction('menu.view.reset-ui-cache')
     }
   ];
 

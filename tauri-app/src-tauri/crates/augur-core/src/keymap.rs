@@ -21,8 +21,12 @@ pub const SYSTEM_DEFAULTS_JSON: &str = include_str!("../keymap.default.json");
 /// Command that quits the application.
 pub const QUIT_COMMAND: &str = "app.quit";
 
-pub const COMMANDS: [&str; 16] = [
+/// Command that reloads the interface in the current window.
+pub const RELOAD_COMMAND: &str = "app.reload";
+
+pub const COMMANDS: [&str; 17] = [
     QUIT_COMMAND,
+    RELOAD_COMMAND,
     "app.palette",
     "repo.pull",
     "repo.push",
@@ -359,6 +363,7 @@ fn contexts_overlap(left: &str, right: &str) -> bool {
         matches!(
             command,
             "app.quit"
+                | "app.reload"
                 | "app.palette"
                 | "repo.pull"
                 | "repo.push"

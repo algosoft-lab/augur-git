@@ -24,6 +24,7 @@ pub mod repo;
 pub mod sink;
 pub mod state;
 pub mod updates;
+pub mod webview_reload;
 
 use augur_core::build_info;
 use augur_core::cli::{self, CliInvocation};
@@ -151,6 +152,7 @@ pub fn run(invocation: CliInvocation, forwarded: bool) {
             updates::install_update,
             updates::set_auto_check_updates,
             updates::dismiss_update_notice,
+            webview_reload::reload_webview,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -298,7 +300,21 @@ fn handle_second_launch(app: &tauri::AppHandle, args: &[String], cwd: &str) {
 fn install_menu_hooks(app: &tauri::AppHandle) {
     let handle = app.clone();
     app.on_menu_event(move |app, event| {
-        menu::dispatch(app, event.id().0.as_str());
+        let id = event.id().0.as_str();
+        // Reload actions run natively so a frozen webview can still recover.
+        match id {
+            menu::ids::RELOAD_INTERFACE => {
+                if let Err(error) = webview_reload::reload_active_window(app, false) {
+                    log::warn!("[webview] failed to reload the interface: {error}");
+                }
+            }
+            menu::ids::RESET_UI_CACHE => {
+                if let Err(error) = webview_reload::reload_all_windows(app, true) {
+                    log::warn!("[webview] failed to reset the interface cache: {error}");
+                }
+            }
+            _ => menu::dispatch(app, id),
+        }
     });
     let handle_for_rebuild = handle.clone();
     app.listen(events::APP_EVENT, move |event| {

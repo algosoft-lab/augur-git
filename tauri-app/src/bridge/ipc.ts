@@ -572,6 +572,20 @@ export async function currentConfig(): Promise<AppConfig> {
   return invoke<AppConfig>('current_config');
 }
 
+/**
+ * Reload the interface through the shell. `allWindows` applies to every open
+ * window and is used by the cache-reset recovery action.
+ */
+export async function reloadWebview(options?: {
+  resetCache?: boolean;
+  allWindows?: boolean;
+}): Promise<void> {
+  return invoke<void>('reload_webview', {
+    resetCache: Boolean(options?.resetCache),
+    allWindows: Boolean(options?.allWindows)
+  });
+}
+
 export async function getUpdateSnapshot(): Promise<UpdateSnapshot> {
   return invoke<UpdateSnapshot>('get_update_snapshot');
 }

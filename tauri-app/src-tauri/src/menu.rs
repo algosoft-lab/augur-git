@@ -30,6 +30,8 @@ pub mod ids {
     pub const DIFF_FONT_INCREASE: &str = "menu.view.diff-font-increase";
     pub const DIFF_FONT_DECREASE: &str = "menu.view.diff-font-decrease";
     pub const DIFF_FONT_RESET: &str = "menu.view.diff-font-reset";
+    pub const RELOAD_INTERFACE: &str = "menu.view.reload-interface";
+    pub const RESET_UI_CACHE: &str = "menu.view.reset-ui-cache";
     pub const FETCH: &str = "menu.repo.fetch";
     pub const PULL: &str = "menu.repo.pull";
     pub const PUSH: &str = "menu.repo.push";
@@ -183,6 +185,10 @@ fn build<R: Runtime>(
         .iter()
         .find(|shortcut| shortcut.command == augur_core::keymap::QUIT_COMMAND)
         .and_then(|shortcut| accelerator_for(&shortcut.keys));
+    let reload_accelerator = shortcuts
+        .iter()
+        .find(|shortcut| shortcut.command == augur_core::keymap::RELOAD_COMMAND)
+        .and_then(|shortcut| accelerator_for(&shortcut.keys));
 
     // Every item is built up front and kept alive for the whole function: the
     // submenu builders borrow them, so a temporary would be dropped too early.
@@ -276,6 +282,19 @@ fn build<R: Runtime>(
     .build(app)?;
     let about =
         MenuItemBuilder::with_id(ids::ABOUT, i18n::text(locale, "menu-about")).build(app)?;
+    let mut reload_builder = MenuItemBuilder::with_id(
+        ids::RELOAD_INTERFACE,
+        i18n::text(locale, "menu-reload-interface"),
+    );
+    if let Some(accelerator) = &reload_accelerator {
+        reload_builder = reload_builder.accelerator(accelerator);
+    }
+    let reload_interface = reload_builder.build(app)?;
+    let reset_ui_cache = MenuItemBuilder::with_id(
+        ids::RESET_UI_CACHE,
+        i18n::text(locale, "menu-reset-ui-cache"),
+    )
+    .build(app)?;
     let mut quit_builder = MenuItemBuilder::with_id(ids::QUIT, i18n::text(locale, "menu-quit"));
     if let Some(accelerator) = &quit_accelerator {
         quit_builder = quit_builder.accelerator(accelerator);
@@ -364,6 +383,8 @@ fn build<R: Runtime>(
     let view_menu = SubmenuBuilder::new(app, i18n::text(locale, "menu-view"))
         .item(&mode_toggle)
         .separator()
+        .item(&reload_interface)
+        .separator()
         .item(&diff_font_increase)
         .item(&diff_font_decrease)
         .item(&diff_font_reset)
@@ -374,6 +395,8 @@ fn build<R: Runtime>(
         .build()?;
     let help_menu = SubmenuBuilder::new(app, i18n::text(locale, "menu-help"))
         .item(&about)
+        .separator()
+        .item(&reset_ui_cache)
         .build()?;
     // macOS expects the application menu first, carrying About and Quit.
     let app_menu = SubmenuBuilder::new(app, i18n::text(locale, "app-name"))

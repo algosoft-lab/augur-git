@@ -2,6 +2,7 @@ import * as ipc from '../../bridge/ipc';
 import { t, ta } from '../../i18n/strings';
 import { THEME_GROUPS } from '../../styles/theme-catalog';
 import { activeRepo, hasLocalBranches, useStore } from '../../app/store';
+import { reloadInterface } from '../../app/reload';
 import { triggerPull, triggerPush } from '../repository/Toolbar';
 
 export type PaletteGroup = 'repository' | 'git' | 'branches' | 'view' | 'themes' | 'app';
@@ -286,6 +287,22 @@ export function buildPaletteCommands(): PaletteCommand[] {
     });
   });
 
+  add(
+    'app.reload-interface',
+    'app',
+    t(state.t, 'menu-reload-interface'),
+    ['reload', 'refresh', 'force refresh', 'reload interface', '刷新', '强制刷新', '重新加载'],
+    true,
+    () => reloadInterface()
+  );
+  add(
+    'app.reset-ui-cache',
+    'app',
+    t(state.t, 'menu-reset-ui-cache'),
+    ['reset cache', 'clear cache', 'hard reload', '重置缓存', '清除缓存', '界面缓存'],
+    true,
+    () => reloadInterface({ resetCache: true, allWindows: true })
+  );
   add(
     'app.settings',
     'app',

@@ -13,6 +13,9 @@ import { createRoot } from 'react-dom/client';
 
 import './styles/global.css';
 import { App } from './app/App';
+import { consumeBootCacheReset } from './app/reload';
+
+consumeBootCacheReset();
 
 const textInputTypes = new Set(['email', 'number', 'password', 'search', 'tel', 'text', 'url']);
 

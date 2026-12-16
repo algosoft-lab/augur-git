@@ -548,6 +548,7 @@ function install(
   const typographyModifier = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'cmd' : 'ctrl';
   const defaultShortcuts = [
     { command: 'app.quit', keys: ['CmdOrCtrl+Q'] },
+    { command: 'app.reload', keys: [`${typographyModifier}-r`] },
     { command: 'app.palette', keys: [`${typographyModifier}-p`] },
     { command: 'repo.pull', keys: ['p'] },
     { command: 'repo.push', keys: ['shift-p'] },
@@ -1017,6 +1018,7 @@ function install(
       detail: ''
     } as CliStatus);
   const handlers: Record<string, (args: any) => unknown> = {
+    reload_webview: () => null,
     get_cli_status: () => cliStatus,
     lfs_environment: () => ({
       installed: true,

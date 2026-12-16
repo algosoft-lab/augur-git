@@ -10,6 +10,7 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import * as ipc from '../bridge/ipc';
+import { Icon } from '../components/Icon';
 import { CompareWindow } from '../features/compare/CompareWindow';
 import { MainWindow } from '../features/shell/MainWindow';
 import { applyTheme } from '../styles/themes';
@@ -17,7 +18,9 @@ import { activeRepo, hasLocalBranches, useStore, type WindowRole } from './store
 import { DEFAULT_THEME, DEFAULT_TYPOGRAPHY } from '../styles/themes';
 import { hasOpenPopup, keysForCommand, matchesShortcut } from './keyboard';
 import { triggerPull, triggerPush } from '../features/repository/Toolbar';
+import { t } from '../i18n/strings';
 import { MENU_ACTION_EVENT } from './menu';
+import { reloadInterface } from './reload';
 
 interface WindowTarget {
   role: WindowRole;
@@ -170,6 +173,11 @@ export function App() {
       const state = useStore.getState();
       const matches = (command: string) =>
         matchesShortcut(event, keysForCommand(state.shortcuts.resolved, command));
+      if (matches('app.reload')) {
+        event.preventDefault();
+        void reloadInterface();
+        return;
+      }
       if (matches('app.palette')) {
         event.preventDefault();
         if (
@@ -267,6 +275,7 @@ export function App() {
       <div className="app">
         <div className="fatal">
           <div className="fatal__title">The application could not start</div>
+          <RecoveryActions />
           <pre className="fatal__detail" data-testid="fatal">
             {fatal}
           </pre>
@@ -308,6 +317,7 @@ class WindowErrorBoundary extends Component<{ children: ReactNode }, { error: un
         <div className="app">
           <div className="fatal">
             <div className="fatal__title">The window failed to render</div>
+            <RecoveryActions />
             <pre className="fatal__detail" data-testid="render-crash">
               {describeFailure(this.state.error)}
             </pre>
@@ -317,6 +327,37 @@ class WindowErrorBoundary extends Component<{ children: ReactNode }, { error: un
     }
     return this.props.children;
   }
+}
+
+/** Recovery buttons shown when start-up or rendering fails. */
+function RecoveryActions() {
+  const translate = useStore((state) => state.t);
+  const label = (key: string, fallback: string) => {
+    const value = t(translate, key);
+    return value === key ? fallback : value;
+  };
+  return (
+    <div className="fatal__actions">
+      <button
+        type="button"
+        className="tool-button tool-button--primary"
+        data-testid="reload-interface"
+        onClick={() => void reloadInterface()}
+      >
+        <Icon name="refresh-cw" size={13} className="tool-button__icon" />
+        <span>{label('menu-reload-interface', 'Reload Interface')}</span>
+      </button>
+      <button
+        type="button"
+        className="tool-button"
+        data-testid="reset-ui-cache"
+        onClick={() => void reloadInterface({ resetCache: true, allWindows: true })}
+      >
+        <Icon name="trash-2" size={13} className="tool-button__icon" />
+        <span>{label('menu-reset-ui-cache', 'Reset Interface Cache & Reload')}</span>
+      </button>
+    </div>
+  );
 }
 
 /** Turn any thrown value into something worth reading on screen. */
@@ -432,6 +473,12 @@ async function handleMenuAction(id: string): Promise<void> {
       if (repo) void state.refresh(repo.id);
       break;
     }
+    case 'menu.view.reload-interface':
+      await reloadInterface();
+      break;
+    case 'menu.view.reset-ui-cache':
+      await reloadInterface({ resetCache: true, allWindows: true });
+      break;
     case 'menu.branch.branch-new':
     case 'menu.branch.branch-rename':
     case 'menu.branch.stash':
