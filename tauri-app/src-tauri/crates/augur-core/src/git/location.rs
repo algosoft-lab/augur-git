@@ -192,7 +192,7 @@ pub fn append_git_configs(command: &mut Command, entries: &[(String, String)]) {
 }
 
 /// Quote one argument for the shell Git uses to run `!` helpers.
-fn shell_quote(value: &str) -> String {
+pub(super) fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
@@ -267,7 +267,20 @@ impl GitRepo {
     pub fn command(&self) -> Command {
         let mut command = self.base_command();
 
-        if !self.is_wsl() {
+        if self.is_wsl() {
+            // `wsl_base_command` forwards this variable through WSLENV.
+            command.env(
+                "GIT_SSH_COMMAND",
+                format!("ssh {}", super::ssh::ACCEPT_NEW_HOST_KEY),
+            );
+        } else {
+            if let Some(ssh_command) = super::ssh::git_ssh_command(
+                std::env::var_os("GIT_SSH_COMMAND").as_deref(),
+                std::env::var_os("GIT_SSH").as_deref(),
+                std::env::var_os("GIT_SSH_VARIANT").as_deref(),
+            ) {
+                command.env("GIT_SSH_COMMAND", ssh_command);
+            }
             let askpass = GIT_ASKPASS
                 .get()
                 .and_then(|current| current.read().ok().and_then(|value| value.clone()));
@@ -409,6 +422,7 @@ fn wsl_base_command(distro: &str, path: &str, program: &str) -> Command {
         ("GIT_LFS_PROGRESS", "p"),
         ("GIT_LFS_SKIP_PUSH", "u"),
         ("GIT_TERMINAL_PROMPT", "u"),
+        ("GIT_SSH_COMMAND", "u"),
     ];
     command.env("WSLENV", extend_wslenv(&inherited, &names));
     command

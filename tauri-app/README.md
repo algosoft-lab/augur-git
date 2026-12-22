@@ -110,6 +110,11 @@ pull. Pushing to a remote, including publishing a branch it does not track
 yet, never changes the current branch's upstream; only the explicit upstream
 actions in a remote's group or branch menu do.
 
+SSH remotes accept an unseen host key on first contact. Git commands spawned
+by the application run OpenSSH with `StrictHostKeyChecking=accept-new`, so a
+new machine records the key instead of waiting at a prompt it cannot show.
+A host key that changed after it was recorded is still rejected.
+
 ## HTTPS credentials
 
 Git's HTTPS prompts — fetch, push, clone, submodules, and Git LFS alike — arrive
